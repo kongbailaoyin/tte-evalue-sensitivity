@@ -379,3 +379,60 @@ probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
   stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
   c(stats, length(valid))
 }
+
+# 结局误分类校正的概率偏倚分析（Monte Carlo，TARGET 框架 4.5.2）
+# 四个灵敏度/特异度在给定区间内均匀抽样，逐次调用 misclass_outcome() 取校正 OR
+# 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
+probsens_misclass_outcome <- function(a, b, c, d,
+                                      se_z1_min, se_z1_max, se_z0_min, se_z0_max,
+                                      sp_z1_min, sp_z1_max, sp_z0_min, sp_z0_max,
+                                      reps = 1000) {
+  values <- c(a, b, c, d, se_z1_min, se_z1_max, se_z0_min, se_z0_max,
+              sp_z1_min, sp_z1_max, sp_z0_min, sp_z0_max, reps)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("all inputs must be finite numbers")
+  }
+  if (any(c(a, b, c, d) < 0)) {
+    stop("cell counts must not be negative")
+  }
+  if (se_z1_min <= 0 || se_z1_min > se_z1_max || se_z1_max >= 1) {
+    stop("Se_Z1 range must satisfy 0 < min <= max < 1")
+  }
+  if (se_z0_min <= 0 || se_z0_min > se_z0_max || se_z0_max >= 1) {
+    stop("Se_Z0 range must satisfy 0 < min <= max < 1")
+  }
+  if (sp_z1_min <= 0 || sp_z1_min > sp_z1_max || sp_z1_max >= 1) {
+    stop("Sp_Z1 range must satisfy 0 < min <= max < 1")
+  }
+  if (sp_z0_min <= 0 || sp_z0_min > sp_z0_max || sp_z0_max >= 1) {
+    stop("Sp_Z0 range must satisfy 0 < min <= max < 1")
+  }
+  if (reps < 1 || reps > 10000) {
+    stop("reps must be between 1 and 10000")
+  }
+  reps <- as.integer(reps)
+
+  # 固定种子，保证同一组输入的结果可复现
+  set.seed(20240101)
+  se_z1 <- runif(reps, se_z1_min, se_z1_max)
+  se_z0 <- runif(reps, se_z0_min, se_z0_max)
+  sp_z1 <- runif(reps, sp_z1_min, sp_z1_max)
+  sp_z0 <- runif(reps, sp_z0_min, sp_z0_max)
+
+  # 单次抽样失败（如 Se + Sp <= 1）只产生一个 NA，不中断整批
+  draws <- vapply(seq_len(reps), function(i) {
+    tryCatch(
+      misclass_outcome(a, b, c, d, se_z1[i], se_z0[i], sp_z1[i], sp_z0[i])$or,
+      error = function(e) NA_real_
+    )
+  }, numeric(1))
+
+  # OR 必须为正且有限
+  valid <- draws[is.finite(draws) & draws > 0]
+  if (length(valid) == 0) {
+    return(c(NA_real_, NA_real_, NA_real_, 0))
+  }
+
+  stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
+  c(stats, length(valid))
+}

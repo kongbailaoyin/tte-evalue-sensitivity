@@ -634,6 +634,109 @@
         </div>
       </section>
     </section>
+
+    <section class="card">
+      <header class="card__header">
+        <h2>结局误分类的概率偏倚分析（Monte Carlo）</h2>
+        <p class="card__subtitle">对结局分类的灵敏度与特异度按区间均匀抽样，给出校正后 OR 的中位数与 95% 区间</p>
+      </header>
+
+      <form class="form" id="pout-form" novalidate>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">暴露</th>
+              <th scope="col">未暴露</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">病例</th>
+              <td><input type="number" id="pout-a" name="a" step="any" min="0" placeholder="a" required></td>
+              <td><input type="number" id="pout-b" name="b" step="any" min="0" placeholder="b" required></td>
+            </tr>
+            <tr>
+              <th scope="row">非病例</th>
+              <td><input type="number" id="pout-c" name="c" step="any" min="0" placeholder="c" required></td>
+              <td><input type="number" id="pout-d" name="d" step="any" min="0" placeholder="d" required></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="pout-sez1min">Se_Z1 下限</label>
+            <input type="number" id="pout-sez1min" name="se_z1_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
+          </div>
+          <div class="field">
+            <label for="pout-sez1max">Se_Z1 上限</label>
+            <input type="number" id="pout-sez1max" name="se_z1_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="pout-spz1min">Sp_Z1 下限</label>
+            <input type="number" id="pout-spz1min" name="sp_z1_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="pout-spz1max">Sp_Z1 上限</label>
+            <input type="number" id="pout-spz1max" name="sp_z1_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="pout-sez0min">Se_Z0 下限</label>
+            <input type="number" id="pout-sez0min" name="se_z0_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
+          </div>
+          <div class="field">
+            <label for="pout-sez0max">Se_Z0 上限</label>
+            <input type="number" id="pout-sez0max" name="se_z0_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="pout-spz0min">Sp_Z0 下限</label>
+            <input type="number" id="pout-spz0min" name="sp_z0_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="pout-spz0max">Sp_Z0 上限</label>
+            <input type="number" id="pout-spz0max" name="sp_z0_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pout-reps">模拟次数（1–10000）</label>
+          <input type="number" id="pout-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+        </div>
+
+        <button type="submit" id="pout-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="pout-status" role="status" aria-live="polite"></p>
+
+      <section class="result" id="pout-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 OR 中位数</span>
+          <output class="result__value" id="pout-median">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">2.5% 分位</span>
+          <output class="result__value" id="pout-lower">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">97.5% 分位</span>
+          <output class="result__value" id="pout-upper">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">有效模拟次数</span>
+          <output class="result__value" id="pout-valid">—</output>
+        </div>
+      </section>
+    </section>
   </main>
 
   <script type="module" src="./js/main.js"></script>

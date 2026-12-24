@@ -10,6 +10,7 @@ import {
   probsensConfRr,
   probsensSelectionOr,
   probsensMisclassExposure,
+  probsensMisclassOutcome,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -97,6 +98,15 @@ const pexpLowerElement = document.getElementById('pexp-lower');
 const pexpUpperElement = document.getElementById('pexp-upper');
 const pexpValidElement = document.getElementById('pexp-valid');
 
+const poutForm = document.getElementById('pout-form');
+const poutSubmitButton = document.getElementById('pout-submit');
+const poutStatusElement = document.getElementById('pout-status');
+const poutResultElement = document.getElementById('pout-result');
+const poutMedianElement = document.getElementById('pout-median');
+const poutLowerElement = document.getElementById('pout-lower');
+const poutUpperElement = document.getElementById('pout-upper');
+const poutValidElement = document.getElementById('pout-valid');
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -117,6 +127,7 @@ initWebR()
     probsensSubmitButton.disabled = false;
     pselSubmitButton.disabled = false;
     pexpSubmitButton.disabled = false;
+    poutSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -131,6 +142,7 @@ initWebR()
     setStatus(probsensStatusElement, message, 'error');
     setStatus(pselStatusElement, message, 'error');
     setStatus(pexpStatusElement, message, 'error');
+    setStatus(poutStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -715,6 +727,91 @@ pexpForm.addEventListener('submit', async (event) => {
     setStatus(pexpStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     pexpSubmitButton.disabled = false;
+  }
+});
+
+poutForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(poutForm);
+  const names = [
+    'a', 'b', 'c', 'd',
+    'se_z1_min', 'se_z1_max', 'sp_z1_min', 'sp_z1_max',
+    'se_z0_min', 'se_z0_max', 'sp_z0_min', 'sp_z0_max',
+    'reps',
+  ];
+  const raw = names.map((name) => String(data.get(name) ?? '').trim());
+
+  if (raw.some((text) => text === '')) {
+    setStatus(poutStatusElement, '请填写完整的十三个数字', 'error');
+    return;
+  }
+
+  const [
+    a, b, c, d,
+    seZ1Min, seZ1Max, spZ1Min, spZ1Max,
+    seZ0Min, seZ0Max, spZ0Min, spZ0Max,
+    reps,
+  ] = raw.map(Number);
+  if (
+    ![a, b, c, d, seZ1Min, seZ1Max, spZ1Min, spZ1Max, seZ0Min, seZ0Max, spZ0Min, spZ0Max, reps]
+      .every(Number.isFinite)
+  ) {
+    setStatus(poutStatusElement, '十三个输入都必须是有效数字', 'error');
+    return;
+  }
+  if ([a, b, c, d].some((count) => count < 0)) {
+    setStatus(poutStatusElement, '四个计数不能为负', 'error');
+    return;
+  }
+  const ranges = [
+    ['Se_Z1', seZ1Min, seZ1Max],
+    ['Sp_Z1', spZ1Min, spZ1Max],
+    ['Se_Z0', seZ0Min, seZ0Max],
+    ['Sp_Z0', spZ0Min, spZ0Max],
+  ];
+  const badRange = ranges.find(([, min, max]) => !(min > 0 && max < 1 && min <= max));
+  if (badRange) {
+    setStatus(
+      poutStatusElement,
+      `${badRange[0]} 的区间必须满足 0 < 下限 ≤ 上限 < 1`,
+      'error',
+    );
+    return;
+  }
+  if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
+    setStatus(poutStatusElement, '模拟次数必须是 1 到 10000 之间的整数', 'error');
+    return;
+  }
+
+  poutSubmitButton.disabled = true;
+  setStatus(poutStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await probsensMisclassOutcome(
+      a, b, c, d,
+      seZ1Min, seZ1Max, seZ0Min, seZ0Max,
+      spZ1Min, spZ1Max, spZ0Min, spZ0Max,
+      reps,
+    );
+    poutMedianElement.textContent = result.median === null ? '—' : format(result.median);
+    poutLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
+    poutUpperElement.textContent = result.upper === null ? '—' : format(result.upper);
+    poutValidElement.textContent = String(result.validReps);
+    poutResultElement.hidden = false;
+    if (result.validReps === 0) {
+      setStatus(poutStatusElement, '所有抽样均无效，无法给出分位数', 'error');
+    } else {
+      setStatus(poutStatusElement, `计算完成（有效 ${result.validReps} 次）`, 'ok');
+    }
+  } catch (error) {
+    poutResultElement.hidden = true;
+    setStatus(poutStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    poutSubmitButton.disabled = false;
   }
 });
 
