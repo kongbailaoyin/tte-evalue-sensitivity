@@ -12,7 +12,7 @@
       <summary>
         <span class="category__title">混杂偏倚</span>
         <span class="category__hint">未测量的混杂因素</span>
-        <span class="category__count">6 张</span>
+        <span class="category__count">5 张</span>
       </summary>
 
       <section class="card">
@@ -139,8 +139,14 @@
       <section class="card">
         <header class="card__header">
           <h2>未测量混杂 RR 校正</h2>
-          <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测危险度比</p>
+          <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测危险度比（risk ratio, RR）</p>
         </header>
+
+        <div class="card__meta">
+          <p><strong>近似关系：</strong>以下两种情形可把 OR / HR 作为公式中的 RR<sub>obs</sub> 输入：</p>
+          <p>· 若结局事件罕见，比值比（odds ratio, OR）近似危险度比，可以用 OR 替代危险度比，计算 OR。</p>
+          <p>· 若随访结束时结局事件罕见且风险成比例，风险比（hazard ratio, HR）近似危险度比，可以用 HR 替代危险度比，计算 HR。</p>
+        </div>
 
         <form class="form" id="ucrr-form" novalidate>
           <div class="fields fields--pair">
@@ -212,73 +218,6 @@
           <div class="result__item">
             <span class="result__label">校正后 RD</span>
             <output class="result__value" id="ucrd-adjusted">—</output>
-          </div>
-        </section>
-      </section>
-
-      <section class="card">
-        <header class="card__header">
-          <h2>多分类未测量混杂 RR 校正</h2>
-          <p class="card__subtitle">参考水平 u' 之外的各水平按两层流行率与相对参考水平的 RR 录入，输出校正后 RR</p>
-        </header>
-
-        <form class="form" id="muc-form" novalidate>
-          <div class="field">
-            <label for="muc-rr">RR<sub>obs</sub> · 观测危险度比</label>
-            <input type="number" id="muc-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
-          </div>
-
-          <div class="fields fields--pair">
-            <div class="field">
-              <label for="muc-ref0">P(U=u'|Z=0) · 参考水平</label>
-              <input type="number" id="muc-ref0" name="p_ref0" step="any" min="0" max="1" placeholder="例如 0.50" required>
-            </div>
-            <div class="field">
-              <label for="muc-ref1">P(U=u'|Z=1) · 参考水平</label>
-              <input type="number" id="muc-ref1" name="p_ref1" step="any" min="0" max="1" placeholder="例如 0.40" required>
-            </div>
-          </div>
-
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">水平</th>
-                <th scope="col">P(U=u|Z=0)</th>
-                <th scope="col">P(U=u|Z=1)</th>
-                <th scope="col">RR<sub>uu'Y|Z</sub></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">u1</th>
-                <td><input type="number" id="muc-u1-p0" name="u1_p0" step="any" min="0" max="1" placeholder="例如 0.20" required></td>
-                <td><input type="number" id="muc-u1-p1" name="u1_p1" step="any" min="0" max="1" placeholder="例如 0.35" required></td>
-                <td><input type="number" id="muc-u1-rr" name="u1_rr" step="any" min="0" placeholder="例如 3.00" required></td>
-              </tr>
-              <tr>
-                <th scope="row">u2</th>
-                <td><input type="number" id="muc-u2-p0" name="u2_p0" step="any" min="0" max="1" placeholder="可留空"></td>
-                <td><input type="number" id="muc-u2-p1" name="u2_p1" step="any" min="0" max="1" placeholder="可留空"></td>
-                <td><input type="number" id="muc-u2-rr" name="u2_rr" step="any" min="0" placeholder="可留空"></td>
-              </tr>
-              <tr>
-                <th scope="row">u3</th>
-                <td><input type="number" id="muc-u3-p0" name="u3_p0" step="any" min="0" max="1" placeholder="可留空"></td>
-                <td><input type="number" id="muc-u3-p1" name="u3_p1" step="any" min="0" max="1" placeholder="可留空"></td>
-                <td><input type="number" id="muc-u3-rr" name="u3_rr" step="any" min="0" placeholder="可留空"></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <button type="submit" id="muc-submit" disabled>计算</button>
-        </form>
-
-        <p class="status" id="muc-status" role="status" aria-live="polite"></p>
-
-        <section class="result result--single" id="muc-result" hidden>
-          <div class="result__item">
-            <span class="result__label">校正后 RR</span>
-            <output class="result__value" id="muc-adjusted">—</output>
           </div>
         </section>
       </section>

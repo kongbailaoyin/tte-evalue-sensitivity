@@ -11,7 +11,6 @@ import {
   probsensSelectionOr,
   probsensMisclassExposure,
   probsensMisclassOutcome,
-  unmeasuredConfoundingRrMulti,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -124,12 +123,6 @@ const poutLowerElement = document.getElementById('pout-lower');
 const poutUpperElement = document.getElementById('pout-upper');
 const poutValidElement = document.getElementById('pout-valid');
 
-const mucForm = document.getElementById('muc-form');
-const mucSubmitButton = document.getElementById('muc-submit');
-const mucStatusElement = document.getElementById('muc-status');
-const mucResultElement = document.getElementById('muc-result');
-const mucAdjustedElement = document.getElementById('muc-adjusted');
-
 let ready = false;
 
 // 每张卡片的状态区与结果区一一对应：状态变为错误时清空旧结果，避免误读
@@ -145,7 +138,6 @@ const RESULT_BY_STATUS = new Map([
   [pselStatusElement, pselResultElement],
   [pexpStatusElement, pexpResultElement],
   [poutStatusElement, poutResultElement],
-  [mucStatusElement, mucResultElement],
 ]);
 
 function setStatus(element, text, kind = 'info') {
@@ -173,7 +165,6 @@ initWebR()
     pselSubmitButton.disabled = false;
     pexpSubmitButton.disabled = false;
     poutSubmitButton.disabled = false;
-    mucSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -189,7 +180,6 @@ initWebR()
     setStatus(pselStatusElement, message, 'error');
     setStatus(pexpStatusElement, message, 'error');
     setStatus(poutStatusElement, message, 'error');
-    setStatus(mucStatusElement, message, 'error');
   });
 
 // 切换效应指标时同步点估计标签与「结局发生率」字段
@@ -876,106 +866,6 @@ poutForm.addEventListener('submit', async (event) => {
     setStatus(poutStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     poutSubmitButton.disabled = false;
-  }
-});
-
-mucForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!ready) {
-    return;
-  }
-
-  const data = new FormData(mucForm);
-  const rrObsRaw = String(data.get('rr_obs') ?? '').trim();
-  const ref0Raw = String(data.get('p_ref0') ?? '').trim();
-  const ref1Raw = String(data.get('p_ref1') ?? '').trim();
-
-  if (!rrObsRaw || !ref0Raw || !ref1Raw) {
-    setStatus(mucStatusElement, '请填写 RR_obs 与参考水平的两层流行率', 'error');
-    return;
-  }
-
-  const rrObs = Number(rrObsRaw);
-  const pRef0 = Number(ref0Raw);
-  const pRef1 = Number(ref1Raw);
-  if (![rrObs, pRef0, pRef1].every(Number.isFinite)) {
-    setStatus(mucStatusElement, 'RR_obs 与参考水平的流行率都必须是有效数字', 'error');
-    return;
-  }
-  if (!(rrObs > 0)) {
-    setStatus(mucStatusElement, 'RR_obs 必须是正数', 'error');
-    return;
-  }
-  if (![pRef0, pRef1].every((probability) => probability >= 0 && probability <= 1)) {
-    setStatus(mucStatusElement, '参考水平的流行率必须落在 0 到 1 之间', 'error');
-    return;
-  }
-
-  const pU0 = [];
-  const pU1 = [];
-  const rrUu = [];
-  for (const key of ['u1', 'u2', 'u3']) {
-    const raw = ['p0', 'p1', 'rr'].map((field) =>
-      String(data.get(`${key}_${field}`) ?? '').trim(),
-    );
-    const filled = raw.filter((text) => text !== '').length;
-    if (filled === 0) {
-      continue;
-    }
-    if (filled < 3) {
-      setStatus(mucStatusElement, `水平 ${key} 的三列请全部填写或全部留空`, 'error');
-      return;
-    }
-
-    const [p0, p1, rr] = raw.map(Number);
-    if (![p0, p1, rr].every(Number.isFinite)) {
-      setStatus(mucStatusElement, `水平 ${key} 的输入必须是有效数字`, 'error');
-      return;
-    }
-    if (![p0, p1].every((probability) => probability >= 0 && probability <= 1)) {
-      setStatus(mucStatusElement, `水平 ${key} 的流行率必须落在 0 到 1 之间`, 'error');
-      return;
-    }
-    if (!(rr > 0)) {
-      setStatus(mucStatusElement, `水平 ${key} 的 RR_uu'Y|Z 必须是正数`, 'error');
-      return;
-    }
-
-    pU0.push(p0);
-    pU1.push(p1);
-    rrUu.push(rr);
-  }
-
-  if (pU0.length === 0) {
-    setStatus(mucStatusElement, '至少需要填写一个非参考水平', 'error');
-    return;
-  }
-
-  const tol = 1e-9;
-  const sum0 = pRef0 + pU0.reduce((total, value) => total + value, 0);
-  const sum1 = pRef1 + pU1.reduce((total, value) => total + value, 0);
-  if (sum0 > 1 + tol) {
-    setStatus(mucStatusElement, 'Z=0 层内参考水平与其余水平流行率之和不能超过 1', 'error');
-    return;
-  }
-  if (sum1 > 1 + tol) {
-    setStatus(mucStatusElement, 'Z=1 层内参考水平与其余水平流行率之和不能超过 1', 'error');
-    return;
-  }
-
-  mucSubmitButton.disabled = true;
-  setStatus(mucStatusElement, '计算中…', 'info');
-
-  try {
-    const rrAdjusted = await unmeasuredConfoundingRrMulti(rrObs, pRef0, pRef1, pU0, pU1, rrUu);
-    mucAdjustedElement.textContent = format(rrAdjusted);
-    mucResultElement.hidden = false;
-    setStatus(mucStatusElement, '计算完成', 'ok');
-  } catch (error) {
-    mucResultElement.hidden = true;
-    setStatus(mucStatusElement, `计算失败：${error.message}`, 'error');
-  } finally {
-    mucSubmitButton.disabled = false;
   }
 });
 
