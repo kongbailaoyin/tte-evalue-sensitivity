@@ -9,6 +9,7 @@ import {
   ruleOutOrEc,
   probsensConfRr,
   probsensSelectionOr,
+  probsensMisclassExposure,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -87,6 +88,15 @@ const pselLowerElement = document.getElementById('psel-lower');
 const pselUpperElement = document.getElementById('psel-upper');
 const pselValidElement = document.getElementById('psel-valid');
 
+const pexpForm = document.getElementById('pexp-form');
+const pexpSubmitButton = document.getElementById('pexp-submit');
+const pexpStatusElement = document.getElementById('pexp-status');
+const pexpResultElement = document.getElementById('pexp-result');
+const pexpMedianElement = document.getElementById('pexp-median');
+const pexpLowerElement = document.getElementById('pexp-lower');
+const pexpUpperElement = document.getElementById('pexp-upper');
+const pexpValidElement = document.getElementById('pexp-valid');
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -106,6 +116,7 @@ initWebR()
     ruleoutSubmitButton.disabled = false;
     probsensSubmitButton.disabled = false;
     pselSubmitButton.disabled = false;
+    pexpSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -119,6 +130,7 @@ initWebR()
     setStatus(ruleoutStatusElement, message, 'error');
     setStatus(probsensStatusElement, message, 'error');
     setStatus(pselStatusElement, message, 'error');
+    setStatus(pexpStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -618,6 +630,91 @@ pselForm.addEventListener('submit', async (event) => {
     setStatus(pselStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     pselSubmitButton.disabled = false;
+  }
+});
+
+pexpForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(pexpForm);
+  const names = [
+    'a', 'b', 'c', 'd',
+    'se1_min', 'se1_max', 'sp1_min', 'sp1_max',
+    'se0_min', 'se0_max', 'sp0_min', 'sp0_max',
+    'reps',
+  ];
+  const raw = names.map((name) => String(data.get(name) ?? '').trim());
+
+  if (raw.some((text) => text === '')) {
+    setStatus(pexpStatusElement, '请填写完整的十三个数字', 'error');
+    return;
+  }
+
+  const [
+    a, b, c, d,
+    se1Min, se1Max, sp1Min, sp1Max,
+    se0Min, se0Max, sp0Min, sp0Max,
+    reps,
+  ] = raw.map(Number);
+  if (
+    ![a, b, c, d, se1Min, se1Max, sp1Min, sp1Max, se0Min, se0Max, sp0Min, sp0Max, reps]
+      .every(Number.isFinite)
+  ) {
+    setStatus(pexpStatusElement, '十三个输入都必须是有效数字', 'error');
+    return;
+  }
+  if ([a, b, c, d].some((count) => count < 0)) {
+    setStatus(pexpStatusElement, '四个计数不能为负', 'error');
+    return;
+  }
+  const ranges = [
+    ['Se_Y1', se1Min, se1Max],
+    ['Sp_Y1', sp1Min, sp1Max],
+    ['Se_Y0', se0Min, se0Max],
+    ['Sp_Y0', sp0Min, sp0Max],
+  ];
+  const badRange = ranges.find(([, min, max]) => !(min > 0 && max < 1 && min <= max));
+  if (badRange) {
+    setStatus(
+      pexpStatusElement,
+      `${badRange[0]} 的区间必须满足 0 < 下限 ≤ 上限 < 1`,
+      'error',
+    );
+    return;
+  }
+  if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
+    setStatus(pexpStatusElement, '模拟次数必须是 1 到 10000 之间的整数', 'error');
+    return;
+  }
+
+  pexpSubmitButton.disabled = true;
+  setStatus(pexpStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await probsensMisclassExposure(
+      a, b, c, d,
+      se1Min, se1Max, se0Min, se0Max,
+      sp1Min, sp1Max, sp0Min, sp0Max,
+      reps,
+    );
+    pexpMedianElement.textContent = result.median === null ? '—' : format(result.median);
+    pexpLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
+    pexpUpperElement.textContent = result.upper === null ? '—' : format(result.upper);
+    pexpValidElement.textContent = String(result.validReps);
+    pexpResultElement.hidden = false;
+    if (result.validReps === 0) {
+      setStatus(pexpStatusElement, '所有抽样均无效，无法给出分位数', 'error');
+    } else {
+      setStatus(pexpStatusElement, `计算完成（有效 ${result.validReps} 次）`, 'ok');
+    }
+  } catch (error) {
+    pexpResultElement.hidden = true;
+    setStatus(pexpStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    pexpSubmitButton.disabled = false;
   }
 });
 

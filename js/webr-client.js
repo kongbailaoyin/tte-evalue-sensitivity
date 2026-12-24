@@ -184,6 +184,29 @@ export async function probsensSelectionOr(
   ]);
 }
 
+export async function probsensMisclassExposure(
+  a,
+  b,
+  c,
+  d,
+  se1Min,
+  se1Max,
+  se0Min,
+  se0Max,
+  sp1Min,
+  sp1Max,
+  sp0Min,
+  sp0Max,
+  reps,
+) {
+  return evalProbsens('probsens_misclass_exposure', [
+    a, b, c, d,
+    se1Min, se1Max, se0Min, se0Max,
+    sp1Min, sp1Max, sp0Min, sp0Max,
+    reps,
+  ]);
+}
+
 // 概率偏倚分析共用：R 返回长度 4 的数值向量，
 // 顺序固定为 中位数 / 2.5% 分位 / 97.5% 分位 / 有效模拟次数
 async function evalProbsens(functionName, values) {

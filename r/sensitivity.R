@@ -267,6 +267,63 @@ probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
   c(stats, length(valid))
 }
 
+# 暴露误分类校正的概率偏倚分析（Monte Carlo，TARGET 框架 2.3.2）
+# 四个灵敏度/特异度在给定区间内均匀抽样，逐次调用 misclass_exposure() 取校正 OR
+# 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
+probsens_misclass_exposure <- function(a, b, c, d,
+                                       se1_min, se1_max, se0_min, se0_max,
+                                       sp1_min, sp1_max, sp0_min, sp0_max,
+                                       reps = 1000) {
+  values <- c(a, b, c, d, se1_min, se1_max, se0_min, se0_max,
+              sp1_min, sp1_max, sp0_min, sp0_max, reps)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("all inputs must be finite numbers")
+  }
+  if (any(c(a, b, c, d) < 0)) {
+    stop("cell counts must not be negative")
+  }
+  if (se1_min <= 0 || se1_min > se1_max || se1_max >= 1) {
+    stop("Se_Y1 range must satisfy 0 < min <= max < 1")
+  }
+  if (se0_min <= 0 || se0_min > se0_max || se0_max >= 1) {
+    stop("Se_Y0 range must satisfy 0 < min <= max < 1")
+  }
+  if (sp1_min <= 0 || sp1_min > sp1_max || sp1_max >= 1) {
+    stop("Sp_Y1 range must satisfy 0 < min <= max < 1")
+  }
+  if (sp0_min <= 0 || sp0_min > sp0_max || sp0_max >= 1) {
+    stop("Sp_Y0 range must satisfy 0 < min <= max < 1")
+  }
+  if (reps < 1 || reps > 10000) {
+    stop("reps must be between 1 and 10000")
+  }
+  reps <- as.integer(reps)
+
+  # 固定种子，保证同一组输入的结果可复现
+  set.seed(20240101)
+  se1 <- runif(reps, se1_min, se1_max)
+  se0 <- runif(reps, se0_min, se0_max)
+  sp1 <- runif(reps, sp1_min, sp1_max)
+  sp0 <- runif(reps, sp0_min, sp0_max)
+
+  # 单次抽样失败（如 Se + Sp <= 1）只产生一个 NA，不中断整批
+  draws <- vapply(seq_len(reps), function(i) {
+    tryCatch(
+      misclass_exposure(a, b, c, d, se1[i], se0[i], sp1[i], sp0[i])$or,
+      error = function(e) NA_real_
+    )
+  }, numeric(1))
+
+  # OR 必须为正且有限
+  valid <- draws[is.finite(draws) & draws > 0]
+  if (length(valid) == 0) {
+    return(c(NA_real_, NA_real_, NA_real_, 0))
+  }
+
+  stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
+  c(stats, length(valid))
+}
+
 # 选择偏倚 OR 校正的概率偏倚分析（Monte Carlo，TARGET 框架 1.4.2）
 # 四个选择概率在给定区间内均匀抽样，逐次调用 selection_bias_or() 计算校正 OR
 # 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
