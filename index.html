@@ -8,141 +8,344 @@
 </head>
 <body>
   <main class="page">
-    <section class="card">
-      <header class="card__header">
-        <h1>E-value 敏感性分析</h1>
-        <p class="card__subtitle">根据风险比（HR）及其置信区间，计算未测量混杂需要达到的最小关联强度</p>
-      </header>
+    <details class="category">
+      <summary>
+        <span class="category__title">混杂偏倚</span>
+        <span class="category__hint">未测量的混杂因素</span>
+        <span class="category__count">6 张</span>
+      </summary>
 
-      <form class="form" id="evalue-form" novalidate>
-        <div class="fields">
-          <div class="field">
-            <label for="hr">HR（风险比）</label>
-            <input type="number" id="hr" name="hr" step="any" min="0" placeholder="例如 1.35" required>
-          </div>
-          <div class="field">
-            <label for="ci-lower">CI 下限</label>
-            <input type="number" id="ci-lower" name="ci_lower" step="any" min="0" placeholder="例如 1.08" required>
-          </div>
-          <div class="field">
-            <label for="ci-upper">CI 上限</label>
-            <input type="number" id="ci-upper" name="ci_upper" step="any" min="0" placeholder="例如 1.69" required>
-          </div>
-        </div>
-        <button type="submit" id="submit-btn" disabled>计算</button>
-      </form>
+      <section class="card">
+        <header class="card__header">
+          <h1>E-value 敏感性分析</h1>
+          <p class="card__subtitle">根据风险比（HR）及其置信区间，计算未测量混杂需要达到的最小关联强度</p>
+        </header>
 
-      <p class="status" id="status" role="status" aria-live="polite">正在加载 R 环境…</p>
+        <form class="form" id="evalue-form" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="hr">HR（风险比）</label>
+              <input type="number" id="hr" name="hr" step="any" min="0" placeholder="例如 1.35" required>
+            </div>
+            <div class="field">
+              <label for="ci-lower">CI 下限</label>
+              <input type="number" id="ci-lower" name="ci_lower" step="any" min="0" placeholder="例如 1.08" required>
+            </div>
+            <div class="field">
+              <label for="ci-upper">CI 上限</label>
+              <input type="number" id="ci-upper" name="ci_upper" step="any" min="0" placeholder="例如 1.69" required>
+            </div>
+          </div>
+          <button type="submit" id="submit-btn" disabled>计算</button>
+        </form>
 
-      <section class="result" id="result" hidden>
-        <div class="result__item">
-          <span class="result__label">E-value（点估计）</span>
-          <output class="result__value" id="evalue-point">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">E-value（置信区间）</span>
-          <output class="result__value" id="evalue-ci">—</output>
-        </div>
+        <p class="status" id="status" role="status" aria-live="polite">正在加载 R 环境…</p>
+
+        <section class="result" id="result" hidden>
+          <div class="result__item">
+            <span class="result__label">E-value（点估计）</span>
+            <output class="result__value" id="evalue-point">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">E-value（置信区间）</span>
+            <output class="result__value" id="evalue-ci">—</output>
+          </div>
+        </section>
       </section>
-    </section>
 
-    <section class="card">
-      <header class="card__header">
-        <h2>选择偏倚 OR 校正</h2>
-        <p class="card__subtitle">按病例与对照的选择概率校正观测 OR：<code>OR_adj = OR × (S01 × S10) / (S00 × S11)</code></p>
-      </header>
+      <section class="card">
+        <header class="card__header">
+          <h2>未测量混杂 RR 校正</h2>
+          <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测风险比</p>
+        </header>
 
-      <form class="form" id="bias-form" novalidate>
-        <div class="field">
-          <label for="bias-or">OR（观测值）</label>
-          <input type="number" id="bias-or" name="orr" step="any" min="0" placeholder="例如 2.00" required>
-        </div>
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="bias-s11">S11 · P(入选 | 病例)</label>
-            <input type="number" id="bias-s11" name="s11" step="any" min="0" max="1" placeholder="例如 0.90" required>
+        <form class="form" id="ucrr-form" novalidate>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="ucrr-rr">RR_obs · 观测风险比</label>
+              <input type="number" id="ucrr-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
+            </div>
+            <div class="field">
+              <label for="ucrr-rruy">RR_UY|Z · 混杂与结局的关联</label>
+              <input type="number" id="ucrr-rruy" name="rr_uy" step="any" min="0" placeholder="例如 1.50" required>
+            </div>
+            <div class="field">
+              <label for="ucrr-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
+              <input type="number" id="ucrr-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
+            </div>
+            <div class="field">
+              <label for="ucrr-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
+              <input type="number" id="ucrr-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
+            </div>
           </div>
-          <div class="field">
-            <label for="bias-s10">S10 · P(未入选 | 病例)</label>
-            <input type="number" id="bias-s10" name="s10" step="any" min="0" max="1" placeholder="例如 0.10" required>
-          </div>
-          <div class="field">
-            <label for="bias-s01">S01 · P(入选 | 对照)</label>
-            <input type="number" id="bias-s01" name="s01" step="any" min="0" max="1" placeholder="例如 0.80" required>
-          </div>
-          <div class="field">
-            <label for="bias-s00">S00 · P(未入选 | 对照)</label>
-            <input type="number" id="bias-s00" name="s00" step="any" min="0" max="1" placeholder="例如 0.20" required>
-          </div>
-        </div>
-        <button type="submit" id="bias-submit" disabled>计算</button>
-      </form>
+          <button type="submit" id="ucrr-submit" disabled>计算</button>
+        </form>
 
-      <p class="status" id="bias-status" role="status" aria-live="polite"></p>
+        <p class="status" id="ucrr-status" role="status" aria-live="polite"></p>
 
-      <section class="result result--single" id="bias-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 OR</span>
-          <output class="result__value" id="bias-or-adjusted">—</output>
-        </div>
+        <section class="result result--single" id="ucrr-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 RR</span>
+            <output class="result__value" id="ucrr-adjusted">—</output>
+          </div>
+        </section>
       </section>
-    </section>
-    <section class="card">
-      <header class="card__header">
-        <h2>暴露误分类校正</h2>
-        <p class="card__subtitle">按暴露分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
-      </header>
 
-      <form class="form" id="expmis-form" novalidate>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col"></th>
-              <th scope="col">暴露</th>
-              <th scope="col">未暴露</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">病例</th>
-              <td><input type="number" id="expmis-a" name="a" step="any" min="0" placeholder="a" required></td>
-              <td><input type="number" id="expmis-b" name="b" step="any" min="0" placeholder="b" required></td>
-            </tr>
-            <tr>
-              <th scope="row">非病例</th>
-              <td><input type="number" id="expmis-c" name="c" step="any" min="0" placeholder="c" required></td>
-              <td><input type="number" id="expmis-d" name="d" step="any" min="0" placeholder="d" required></td>
-            </tr>
-          </tbody>
-        </table>
+      <section class="card">
+        <header class="card__header">
+          <h2>未测量混杂 RD 校正</h2>
+          <p class="card__subtitle">按混杂因素 U 与暴露、结局的风险差校正观测风险差</p>
+        </header>
 
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="expmis-se1">Se_Y1 · 病例中暴露分类灵敏度</label>
-            <input type="number" id="expmis-se1" name="se1" step="any" min="0" max="1" placeholder="例如 0.90" required>
+        <form class="form" id="ucrd-form" novalidate>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="ucrd-rd">RD_obs · 观测风险差</label>
+              <input type="number" id="ucrd-rd" name="rd_obs" step="any" placeholder="例如 0.10" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-rduy">RD_UY|Z · 混杂与结局的风险差</label>
+              <input type="number" id="ucrd-rduy" name="rd_uy" step="any" min="-1" max="1" placeholder="例如 0.05" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
+              <input type="number" id="ucrd-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
+              <input type="number" id="ucrd-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
+            </div>
           </div>
-          <div class="field">
-            <label for="expmis-sp1">Sp_Y1 · 病例中暴露分类特异度</label>
-            <input type="number" id="expmis-sp1" name="sp1" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-          <div class="field">
-            <label for="expmis-se0">Se_Y0 · 非病例中暴露分类灵敏度</label>
-            <input type="number" id="expmis-se0" name="se0" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-          <div class="field">
-            <label for="expmis-sp0">Sp_Y0 · 非病例中暴露分类特异度</label>
-            <input type="number" id="expmis-sp0" name="sp0" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-        </div>
-        <button type="submit" id="expmis-submit" disabled>计算</button>
-      </form>
+          <button type="submit" id="ucrd-submit" disabled>计算</button>
+        </form>
 
-      <p class="status" id="expmis-status" role="status" aria-live="polite"></p>
+        <p class="status" id="ucrd-status" role="status" aria-live="polite"></p>
 
-      <section class="result result--single" id="expmis-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 2×2 表</span>
-          <table class="table table--result">
+        <section class="result result--single" id="ucrd-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 RD</span>
+            <output class="result__value" id="ucrd-adjusted">—</output>
+          </div>
+        </section>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <h2>多分类未测量混杂 RR 校正</h2>
+          <p class="card__subtitle">参考水平 u' 之外的各水平按两层流行率与相对参考水平的 RR 录入，输出校正后 RR</p>
+        </header>
+
+        <form class="form" id="muc-form" novalidate>
+          <div class="field">
+            <label for="muc-rr">RR_obs · 观测风险比</label>
+            <input type="number" id="muc-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="muc-ref0">P(U=u'|Z=0) · 参考水平</label>
+              <input type="number" id="muc-ref0" name="p_ref0" step="any" min="0" max="1" placeholder="例如 0.50" required>
+            </div>
+            <div class="field">
+              <label for="muc-ref1">P(U=u'|Z=1) · 参考水平</label>
+              <input type="number" id="muc-ref1" name="p_ref1" step="any" min="0" max="1" placeholder="例如 0.40" required>
+            </div>
+          </div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">水平</th>
+                <th scope="col">P(U=u|Z=0)</th>
+                <th scope="col">P(U=u|Z=1)</th>
+                <th scope="col">RR_uu'Y|Z</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">u1</th>
+                <td><input type="number" id="muc-u1-p0" name="u1_p0" step="any" min="0" max="1" placeholder="例如 0.20" required></td>
+                <td><input type="number" id="muc-u1-p1" name="u1_p1" step="any" min="0" max="1" placeholder="例如 0.35" required></td>
+                <td><input type="number" id="muc-u1-rr" name="u1_rr" step="any" min="0" placeholder="例如 3.00" required></td>
+              </tr>
+              <tr>
+                <th scope="row">u2</th>
+                <td><input type="number" id="muc-u2-p0" name="u2_p0" step="any" min="0" max="1" placeholder="可留空"></td>
+                <td><input type="number" id="muc-u2-p1" name="u2_p1" step="any" min="0" max="1" placeholder="可留空"></td>
+                <td><input type="number" id="muc-u2-rr" name="u2_rr" step="any" min="0" placeholder="可留空"></td>
+              </tr>
+              <tr>
+                <th scope="row">u3</th>
+                <td><input type="number" id="muc-u3-p0" name="u3_p0" step="any" min="0" max="1" placeholder="可留空"></td>
+                <td><input type="number" id="muc-u3-p1" name="u3_p1" step="any" min="0" max="1" placeholder="可留空"></td>
+                <td><input type="number" id="muc-u3-rr" name="u3_rr" step="any" min="0" placeholder="可留空"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <button type="submit" id="muc-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="muc-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="muc-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 RR</span>
+            <output class="result__value" id="muc-adjusted">—</output>
+          </div>
+        </section>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <h2>排除法（Rule-out approach）</h2>
+          <p class="card__subtitle">给定混杂与结局的关联及总体分布，判断其能否把观察到的效应解释掉</p>
+        </header>
+
+        <form class="form" id="ruleout-form" novalidate>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="ruleout-arr">ARR · 表观风险比</label>
+              <input type="number" id="ruleout-arr" name="arr" step="any" min="0" placeholder="例如 1.57" required>
+            </div>
+            <div class="field">
+              <label for="ruleout-rrcd">RR_CD · 混杂与结局的关联</label>
+              <input type="number" id="ruleout-rrcd" name="rr_cd" step="any" min="0" placeholder="例如 2.50" required>
+            </div>
+            <div class="field">
+              <label for="ruleout-pc">P_C · 总体混杂率</label>
+              <input type="number" id="ruleout-pc" name="p_c" step="any" min="0" max="1" placeholder="例如 0.20" required>
+            </div>
+            <div class="field">
+              <label for="ruleout-pe">P_E · 总体暴露率</label>
+              <input type="number" id="ruleout-pe" name="p_e" step="any" min="0" max="1" placeholder="例如 0.30" required>
+            </div>
+          </div>
+          <button type="submit" id="ruleout-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="ruleout-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="ruleout-result" hidden>
+          <div class="result__item">
+            <span class="result__label">是否可行</span>
+            <output class="result__value" id="ruleout-feasible">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">所需联合概率 P_C1</span>
+            <output class="result__value" id="ruleout-pc1">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">所需 OR_EC</span>
+            <output class="result__value" id="ruleout-orec">—</output>
+          </div>
+          <p class="status" id="ruleout-message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <h2>RR 校正的概率偏倚分析（Monte Carlo）</h2>
+          <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按所选分布抽样，给出校正后 RR 的中位数与 95% 区间</p>
+        </header>
+
+        <form class="form" id="probsens-form" novalidate>
+          <div class="field">
+            <label for="probsens-rr">RR_obs · 观测风险比</label>
+            <input type="number" id="probsens-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="probsens-p0min">P(U=1|Z=0) 下限</label>
+              <input type="number" id="probsens-p0min" name="p0_min" step="any" min="0" max="1" placeholder="例如 0.10" required>
+            </div>
+            <div class="field">
+              <label for="probsens-p0max">P(U=1|Z=0) 上限</label>
+              <input type="number" id="probsens-p0max" name="p0_max" step="any" min="0" max="1" placeholder="例如 0.30" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="probsens-p1min">P(U=1|Z=1) 下限</label>
+              <input type="number" id="probsens-p1min" name="p1_min" step="any" min="0" max="1" placeholder="例如 0.40" required>
+            </div>
+            <div class="field">
+              <label for="probsens-p1max">P(U=1|Z=1) 上限</label>
+              <input type="number" id="probsens-p1max" name="p1_max" step="any" min="0" max="1" placeholder="例如 0.60" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="probsens-rruymin">RR_UY|Z 下限</label>
+              <input type="number" id="probsens-rruymin" name="rruy_min" step="any" min="0" placeholder="例如 1.20" required>
+            </div>
+            <div class="field">
+              <label for="probsens-rruymax">RR_UY|Z 上限</label>
+              <input type="number" id="probsens-rruymax" name="rruy_max" step="any" min="0" placeholder="例如 1.80" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="probsens-dist">分布类型</label>
+            <select id="probsens-dist" name="dist">
+              <option value="uniform" selected>uniform · 区间内均匀</option>
+              <option value="normal">normal · 正态（截断到合法域）</option>
+              <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+              <option value="beta">beta · shape1 / shape2</option>
+              <option value="triangular">triangular · 对称三角（下限/上限）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="probsens-reps">模拟次数（1–10000）</label>
+            <input type="number" id="probsens-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+          </div>
+
+          <button type="submit" id="probsens-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="probsens-status" role="status" aria-live="polite"></p>
+
+        <section class="result" id="probsens-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 RR 中位数</span>
+            <output class="result__value" id="probsens-median">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">2.5% 分位</span>
+            <output class="result__value" id="probsens-lower">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">97.5% 分位</span>
+            <output class="result__value" id="probsens-upper">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">有效模拟次数</span>
+            <output class="result__value" id="probsens-valid">—</output>
+          </div>
+        </section>
+      </section>
+
+    </details>
+
+    <details class="category">
+      <summary>
+        <span class="category__title">测量偏倚</span>
+        <span class="category__hint">二分类暴露与二分类结局的错误分类</span>
+        <span class="category__count">4 张</span>
+      </summary>
+
+      <section class="card">
+        <header class="card__header">
+          <h2>暴露误分类校正</h2>
+          <p class="card__subtitle">按暴露分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
+        </header>
+
+        <form class="form" id="expmis-form" novalidate>
+          <table class="table">
             <thead>
               <tr>
                 <th scope="col"></th>
@@ -153,78 +356,78 @@
             <tbody>
               <tr>
                 <th scope="row">病例</th>
-                <td id="expmis-out-a">—</td>
-                <td id="expmis-out-b">—</td>
+                <td><input type="number" id="expmis-a" name="a" step="any" min="0" placeholder="a" required></td>
+                <td><input type="number" id="expmis-b" name="b" step="any" min="0" placeholder="b" required></td>
               </tr>
               <tr>
                 <th scope="row">非病例</th>
-                <td id="expmis-out-c">—</td>
-                <td id="expmis-out-d">—</td>
+                <td><input type="number" id="expmis-c" name="c" step="any" min="0" placeholder="c" required></td>
+                <td><input type="number" id="expmis-d" name="d" step="any" min="0" placeholder="d" required></td>
               </tr>
             </tbody>
           </table>
-          <span class="result__label">校正后 OR</span>
-          <output class="result__value" id="expmis-or">—</output>
-        </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="expmis-se1">Se_Y1 · 病例中暴露分类灵敏度</label>
+              <input type="number" id="expmis-se1" name="se1" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="expmis-sp1">Sp_Y1 · 病例中暴露分类特异度</label>
+              <input type="number" id="expmis-sp1" name="sp1" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="expmis-se0">Se_Y0 · 非病例中暴露分类灵敏度</label>
+              <input type="number" id="expmis-se0" name="se0" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="expmis-sp0">Sp_Y0 · 非病例中暴露分类特异度</label>
+              <input type="number" id="expmis-sp0" name="sp0" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+          </div>
+          <button type="submit" id="expmis-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="expmis-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="expmis-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 2×2 表</span>
+            <table class="table table--result">
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  <th scope="col">暴露</th>
+                  <th scope="col">未暴露</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">病例</th>
+                  <td id="expmis-out-a">—</td>
+                  <td id="expmis-out-b">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">非病例</th>
+                  <td id="expmis-out-c">—</td>
+                  <td id="expmis-out-d">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <span class="result__label">校正后 OR</span>
+            <output class="result__value" id="expmis-or">—</output>
+          </div>
+        </section>
       </section>
-    </section>
 
-    <section class="card">
-      <header class="card__header">
-        <h2>结局误分类校正</h2>
-        <p class="card__subtitle">按结局分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
-      </header>
+      <section class="card">
+        <header class="card__header">
+          <h2>结局误分类校正</h2>
+          <p class="card__subtitle">按结局分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
+        </header>
 
-      <form class="form" id="outmis-form" novalidate>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col"></th>
-              <th scope="col">暴露</th>
-              <th scope="col">未暴露</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">病例</th>
-              <td><input type="number" id="outmis-a" name="a" step="any" min="0" placeholder="a" required></td>
-              <td><input type="number" id="outmis-b" name="b" step="any" min="0" placeholder="b" required></td>
-            </tr>
-            <tr>
-              <th scope="row">非病例</th>
-              <td><input type="number" id="outmis-c" name="c" step="any" min="0" placeholder="c" required></td>
-              <td><input type="number" id="outmis-d" name="d" step="any" min="0" placeholder="d" required></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="outmis-se1">Se_Z1 · 暴露组中结局分类灵敏度</label>
-            <input type="number" id="outmis-se1" name="se_z1" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="outmis-sp1">Sp_Z1 · 暴露组中结局分类特异度</label>
-            <input type="number" id="outmis-sp1" name="sp_z1" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-          <div class="field">
-            <label for="outmis-se0">Se_Z0 · 未暴露组中结局分类灵敏度</label>
-            <input type="number" id="outmis-se0" name="se_z0" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="outmis-sp0">Sp_Z0 · 未暴露组中结局分类特异度</label>
-            <input type="number" id="outmis-sp0" name="sp_z0" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-        <button type="submit" id="outmis-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="outmis-status" role="status" aria-live="polite"></p>
-
-      <section class="result result--single" id="outmis-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 2×2 表</span>
-          <table class="table table--result">
+        <form class="form" id="outmis-form" novalidate>
+          <table class="table">
             <thead>
               <tr>
                 <th scope="col"></th>
@@ -235,619 +438,447 @@
             <tbody>
               <tr>
                 <th scope="row">病例</th>
-                <td id="outmis-out-a">—</td>
-                <td id="outmis-out-b">—</td>
+                <td><input type="number" id="outmis-a" name="a" step="any" min="0" placeholder="a" required></td>
+                <td><input type="number" id="outmis-b" name="b" step="any" min="0" placeholder="b" required></td>
               </tr>
               <tr>
                 <th scope="row">非病例</th>
-                <td id="outmis-out-c">—</td>
-                <td id="outmis-out-d">—</td>
+                <td><input type="number" id="outmis-c" name="c" step="any" min="0" placeholder="c" required></td>
+                <td><input type="number" id="outmis-d" name="d" step="any" min="0" placeholder="d" required></td>
               </tr>
             </tbody>
           </table>
-          <span class="result__label">校正后 OR</span>
-          <output class="result__value" id="outmis-or">—</output>
-        </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="outmis-se1">Se_Z1 · 暴露组中结局分类灵敏度</label>
+              <input type="number" id="outmis-se1" name="se_z1" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="outmis-sp1">Sp_Z1 · 暴露组中结局分类特异度</label>
+              <input type="number" id="outmis-sp1" name="sp_z1" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+            <div class="field">
+              <label for="outmis-se0">Se_Z0 · 未暴露组中结局分类灵敏度</label>
+              <input type="number" id="outmis-se0" name="se_z0" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="outmis-sp0">Sp_Z0 · 未暴露组中结局分类特异度</label>
+              <input type="number" id="outmis-sp0" name="sp_z0" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+          <button type="submit" id="outmis-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="outmis-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="outmis-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 2×2 表</span>
+            <table class="table table--result">
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  <th scope="col">暴露</th>
+                  <th scope="col">未暴露</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">病例</th>
+                  <td id="outmis-out-a">—</td>
+                  <td id="outmis-out-b">—</td>
+                </tr>
+                <tr>
+                  <th scope="row">非病例</th>
+                  <td id="outmis-out-c">—</td>
+                  <td id="outmis-out-d">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <span class="result__label">校正后 OR</span>
+            <output class="result__value" id="outmis-or">—</output>
+          </div>
+        </section>
       </section>
-    </section>
-    <section class="card">
-      <header class="card__header">
-        <h2>未测量混杂 RR 校正</h2>
-        <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测风险比</p>
-      </header>
 
-      <form class="form" id="ucrr-form" novalidate>
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="ucrr-rr">RR_obs · 观测风险比</label>
-            <input type="number" id="ucrr-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
-          </div>
-          <div class="field">
-            <label for="ucrr-rruy">RR_UY|Z · 混杂与结局的关联</label>
-            <input type="number" id="ucrr-rruy" name="rr_uy" step="any" min="0" placeholder="例如 1.50" required>
-          </div>
-          <div class="field">
-            <label for="ucrr-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
-            <input type="number" id="ucrr-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
-          </div>
-          <div class="field">
-            <label for="ucrr-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
-            <input type="number" id="ucrr-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
-          </div>
-        </div>
-        <button type="submit" id="ucrr-submit" disabled>计算</button>
-      </form>
+      <section class="card">
+        <header class="card__header">
+          <h2>暴露误分类的概率偏倚分析（Monte Carlo）</h2>
+          <p class="card__subtitle">按所选分布对暴露分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        </header>
 
-      <p class="status" id="ucrr-status" role="status" aria-live="polite"></p>
+        <form class="form" id="pexp-form" novalidate>
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">暴露</th>
+                <th scope="col">未暴露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">病例</th>
+                <td><input type="number" id="pexp-a" name="a" step="any" min="0" placeholder="a" required></td>
+                <td><input type="number" id="pexp-b" name="b" step="any" min="0" placeholder="b" required></td>
+              </tr>
+              <tr>
+                <th scope="row">非病例</th>
+                <td><input type="number" id="pexp-c" name="c" step="any" min="0" placeholder="c" required></td>
+                <td><input type="number" id="pexp-d" name="d" step="any" min="0" placeholder="d" required></td>
+              </tr>
+            </tbody>
+          </table>
 
-      <section class="result result--single" id="ucrr-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 RR</span>
-          <output class="result__value" id="ucrr-adjusted">—</output>
-        </div>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pexp-se1min">Se_Y1 下限</label>
+              <input type="number" id="pexp-se1min" name="se1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="pexp-se1max">Se_Y1 上限</label>
+              <input type="number" id="pexp-se1max" name="se1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pexp-sp1min">Sp_Y1 下限</label>
+              <input type="number" id="pexp-sp1min" name="sp1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="pexp-sp1max">Sp_Y1 上限</label>
+              <input type="number" id="pexp-sp1max" name="sp1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pexp-se0min">Se_Y0 下限</label>
+              <input type="number" id="pexp-se0min" name="se0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="pexp-se0max">Se_Y0 上限</label>
+              <input type="number" id="pexp-se0max" name="se0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pexp-sp0min">Sp_Y0 下限</label>
+              <input type="number" id="pexp-sp0min" name="sp0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="pexp-sp0max">Sp_Y0 上限</label>
+              <input type="number" id="pexp-sp0max" name="sp0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pexp-dist">分布类型</label>
+            <select id="pexp-dist" name="dist">
+              <option value="uniform" selected>uniform · 区间内均匀</option>
+              <option value="normal">normal · 正态（截断到合法域）</option>
+              <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+              <option value="beta">beta · shape1 / shape2</option>
+              <option value="triangular">triangular · 对称三角（下限/上限）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="pexp-reps">模拟次数（1–10000）</label>
+            <input type="number" id="pexp-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+          </div>
+
+          <button type="submit" id="pexp-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="pexp-status" role="status" aria-live="polite"></p>
+
+        <section class="result" id="pexp-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 OR 中位数</span>
+            <output class="result__value" id="pexp-median">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">2.5% 分位</span>
+            <output class="result__value" id="pexp-lower">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">97.5% 分位</span>
+            <output class="result__value" id="pexp-upper">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">有效模拟次数</span>
+            <output class="result__value" id="pexp-valid">—</output>
+          </div>
+        </section>
       </section>
-    </section>
 
-    <section class="card">
-      <header class="card__header">
-        <h2>未测量混杂 RD 校正</h2>
-        <p class="card__subtitle">按混杂因素 U 与暴露、结局的风险差校正观测风险差</p>
-      </header>
+      <section class="card">
+        <header class="card__header">
+          <h2>结局误分类的概率偏倚分析（Monte Carlo）</h2>
+          <p class="card__subtitle">按所选分布对结局分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        </header>
 
-      <form class="form" id="ucrd-form" novalidate>
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="ucrd-rd">RD_obs · 观测风险差</label>
-            <input type="number" id="ucrd-rd" name="rd_obs" step="any" placeholder="例如 0.10" required>
-          </div>
-          <div class="field">
-            <label for="ucrd-rduy">RD_UY|Z · 混杂与结局的风险差</label>
-            <input type="number" id="ucrd-rduy" name="rd_uy" step="any" min="-1" max="1" placeholder="例如 0.05" required>
-          </div>
-          <div class="field">
-            <label for="ucrd-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
-            <input type="number" id="ucrd-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
-          </div>
-          <div class="field">
-            <label for="ucrd-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
-            <input type="number" id="ucrd-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
-          </div>
-        </div>
-        <button type="submit" id="ucrd-submit" disabled>计算</button>
-      </form>
+        <form class="form" id="pout-form" novalidate>
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">暴露</th>
+                <th scope="col">未暴露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">病例</th>
+                <td><input type="number" id="pout-a" name="a" step="any" min="0" placeholder="a" required></td>
+                <td><input type="number" id="pout-b" name="b" step="any" min="0" placeholder="b" required></td>
+              </tr>
+              <tr>
+                <th scope="row">非病例</th>
+                <td><input type="number" id="pout-c" name="c" step="any" min="0" placeholder="c" required></td>
+                <td><input type="number" id="pout-d" name="d" step="any" min="0" placeholder="d" required></td>
+              </tr>
+            </tbody>
+          </table>
 
-      <p class="status" id="ucrd-status" role="status" aria-live="polite"></p>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pout-sez1min">Se_Z1 下限</label>
+              <input type="number" id="pout-sez1min" name="se_z1_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
+            </div>
+            <div class="field">
+              <label for="pout-sez1max">Se_Z1 上限</label>
+              <input type="number" id="pout-sez1max" name="se_z1_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+          </div>
 
-      <section class="result result--single" id="ucrd-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 RD</span>
-          <output class="result__value" id="ucrd-adjusted">—</output>
-        </div>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pout-spz1min">Sp_Z1 下限</label>
+              <input type="number" id="pout-spz1min" name="sp_z1_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="pout-spz1max">Sp_Z1 上限</label>
+              <input type="number" id="pout-spz1max" name="sp_z1_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pout-sez0min">Se_Z0 下限</label>
+              <input type="number" id="pout-sez0min" name="se_z0_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
+            </div>
+            <div class="field">
+              <label for="pout-sez0max">Se_Z0 上限</label>
+              <input type="number" id="pout-sez0max" name="se_z0_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="pout-spz0min">Sp_Z0 下限</label>
+              <input type="number" id="pout-spz0min" name="sp_z0_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="pout-spz0max">Sp_Z0 上限</label>
+              <input type="number" id="pout-spz0max" name="sp_z0_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pout-dist">分布类型</label>
+            <select id="pout-dist" name="dist">
+              <option value="uniform" selected>uniform · 区间内均匀</option>
+              <option value="normal">normal · 正态（截断到合法域）</option>
+              <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+              <option value="beta">beta · shape1 / shape2</option>
+              <option value="triangular">triangular · 对称三角（下限/上限）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="pout-reps">模拟次数（1–10000）</label>
+            <input type="number" id="pout-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+          </div>
+
+          <button type="submit" id="pout-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="pout-status" role="status" aria-live="polite"></p>
+
+        <section class="result" id="pout-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 OR 中位数</span>
+            <output class="result__value" id="pout-median">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">2.5% 分位</span>
+            <output class="result__value" id="pout-lower">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">97.5% 分位</span>
+            <output class="result__value" id="pout-upper">—</output>
+          </div>
+          <div class="result__item">
+            <span class="result__label">有效模拟次数</span>
+            <output class="result__value" id="pout-valid">—</output>
+          </div>
+        </section>
       </section>
-    </section>
-    <section class="card">
-      <header class="card__header">
-        <h2>排除法（Rule-out approach）</h2>
-        <p class="card__subtitle">给定混杂与结局的关联及总体分布，判断其能否把观察到的效应解释掉</p>
-      </header>
 
-      <form class="form" id="ruleout-form" novalidate>
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="ruleout-arr">ARR · 表观风险比</label>
-            <input type="number" id="ruleout-arr" name="arr" step="any" min="0" placeholder="例如 1.57" required>
-          </div>
-          <div class="field">
-            <label for="ruleout-rrcd">RR_CD · 混杂与结局的关联</label>
-            <input type="number" id="ruleout-rrcd" name="rr_cd" step="any" min="0" placeholder="例如 2.50" required>
-          </div>
-          <div class="field">
-            <label for="ruleout-pc">P_C · 总体混杂率</label>
-            <input type="number" id="ruleout-pc" name="p_c" step="any" min="0" max="1" placeholder="例如 0.20" required>
-          </div>
-          <div class="field">
-            <label for="ruleout-pe">P_E · 总体暴露率</label>
-            <input type="number" id="ruleout-pe" name="p_e" step="any" min="0" max="1" placeholder="例如 0.30" required>
-          </div>
-        </div>
-        <button type="submit" id="ruleout-submit" disabled>计算</button>
-      </form>
+    </details>
 
-      <p class="status" id="ruleout-status" role="status" aria-live="polite"></p>
+    <details class="category">
+      <summary>
+        <span class="category__title">选择偏倚</span>
+        <span class="category__hint">入选的研究对象与未入选者的暴露和结局存在差异</span>
+        <span class="category__count">2 张</span>
+      </summary>
 
-      <section class="result result--single" id="ruleout-result" hidden>
-        <div class="result__item">
-          <span class="result__label">是否可行</span>
-          <output class="result__value" id="ruleout-feasible">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">所需联合概率 P_C1</span>
-          <output class="result__value" id="ruleout-pc1">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">所需 OR_EC</span>
-          <output class="result__value" id="ruleout-orec">—</output>
-        </div>
-        <p class="status" id="ruleout-message" role="status" aria-live="polite"></p>
+      <section class="card">
+        <header class="card__header">
+          <h2>选择偏倚 OR 校正</h2>
+          <p class="card__subtitle">按病例与对照的选择概率校正观测 OR：<code>OR_adj = OR × (S01 × S10) / (S00 × S11)</code></p>
+        </header>
+
+        <form class="form" id="bias-form" novalidate>
+          <div class="field">
+            <label for="bias-or">OR（观测值）</label>
+            <input type="number" id="bias-or" name="orr" step="any" min="0" placeholder="例如 2.00" required>
+          </div>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="bias-s11">S11 · P(入选 | 病例)</label>
+              <input type="number" id="bias-s11" name="s11" step="any" min="0" max="1" placeholder="例如 0.90" required>
+            </div>
+            <div class="field">
+              <label for="bias-s10">S10 · P(未入选 | 病例)</label>
+              <input type="number" id="bias-s10" name="s10" step="any" min="0" max="1" placeholder="例如 0.10" required>
+            </div>
+            <div class="field">
+              <label for="bias-s01">S01 · P(入选 | 对照)</label>
+              <input type="number" id="bias-s01" name="s01" step="any" min="0" max="1" placeholder="例如 0.80" required>
+            </div>
+            <div class="field">
+              <label for="bias-s00">S00 · P(未入选 | 对照)</label>
+              <input type="number" id="bias-s00" name="s00" step="any" min="0" max="1" placeholder="例如 0.20" required>
+            </div>
+          </div>
+          <button type="submit" id="bias-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="bias-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="bias-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 OR</span>
+            <output class="result__value" id="bias-or-adjusted">—</output>
+          </div>
+        </section>
       </section>
-    </section>
-    <section class="card">
-      <header class="card__header">
-        <h2>RR 校正的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按所选分布抽样，给出校正后 RR 的中位数与 95% 区间</p>
-      </header>
 
-      <form class="form" id="probsens-form" novalidate>
-        <div class="field">
-          <label for="probsens-rr">RR_obs · 观测风险比</label>
-          <input type="number" id="probsens-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
-        </div>
+      <section class="card">
+        <header class="card__header">
+          <h2>选择偏倚 OR 的概率偏倚分析（Monte Carlo）</h2>
+          <p class="card__subtitle">按所选分布对四个选择概率抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        </header>
 
-        <div class="fields fields--pair">
+        <form class="form" id="psel-form" novalidate>
           <div class="field">
-            <label for="probsens-p0min">P(U=1|Z=0) 下限</label>
-            <input type="number" id="probsens-p0min" name="p0_min" step="any" min="0" max="1" placeholder="例如 0.10" required>
+            <label for="psel-orr">OR（观测值）</label>
+            <input type="number" id="psel-orr" name="orr" step="any" min="0" placeholder="例如 2.00" required>
           </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="psel-s11min">S11 · P(入选 | 病例) 下限</label>
+              <input type="number" id="psel-s11min" name="s11_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+            <div class="field">
+              <label for="psel-s11max">S11 · P(入选 | 病例) 上限</label>
+              <input type="number" id="psel-s11max" name="s11_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="psel-s10min">S10 · P(未入选 | 病例) 下限</label>
+              <input type="number" id="psel-s10min" name="s10_min" step="any" min="0" max="1" placeholder="例如 0.05" required>
+            </div>
+            <div class="field">
+              <label for="psel-s10max">S10 · P(未入选 | 病例) 上限</label>
+              <input type="number" id="psel-s10max" name="s10_max" step="any" min="0" max="1" placeholder="例如 0.15" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="psel-s01min">S01 · P(入选 | 对照) 下限</label>
+              <input type="number" id="psel-s01min" name="s01_min" step="any" min="0" max="1" placeholder="例如 0.75" required>
+            </div>
+            <div class="field">
+              <label for="psel-s01max">S01 · P(入选 | 对照) 上限</label>
+              <input type="number" id="psel-s01max" name="s01_max" step="any" min="0" max="1" placeholder="例如 0.85" required>
+            </div>
+          </div>
+
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="psel-s00min">S00 · P(未入选 | 对照) 下限</label>
+              <input type="number" id="psel-s00min" name="s00_min" step="any" min="0" max="1" placeholder="例如 0.15" required>
+            </div>
+            <div class="field">
+              <label for="psel-s00max">S00 · P(未入选 | 对照) 上限</label>
+              <input type="number" id="psel-s00max" name="s00_max" step="any" min="0" max="1" placeholder="例如 0.25" required>
+            </div>
+          </div>
+
           <div class="field">
-            <label for="probsens-p0max">P(U=1|Z=0) 上限</label>
-            <input type="number" id="probsens-p0max" name="p0_max" step="any" min="0" max="1" placeholder="例如 0.30" required>
+            <label for="psel-dist">分布类型</label>
+            <select id="psel-dist" name="dist">
+              <option value="uniform" selected>uniform · 区间内均匀</option>
+              <option value="normal">normal · 正态（截断到合法域）</option>
+              <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+              <option value="beta">beta · shape1 / shape2</option>
+              <option value="triangular">triangular · 对称三角（下限/上限）</option>
+            </select>
           </div>
-        </div>
 
-        <div class="fields fields--pair">
           <div class="field">
-            <label for="probsens-p1min">P(U=1|Z=1) 下限</label>
-            <input type="number" id="probsens-p1min" name="p1_min" step="any" min="0" max="1" placeholder="例如 0.40" required>
+            <label for="psel-reps">模拟次数（1–10000）</label>
+            <input type="number" id="psel-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
           </div>
-          <div class="field">
-            <label for="probsens-p1max">P(U=1|Z=1) 上限</label>
-            <input type="number" id="probsens-p1max" name="p1_max" step="any" min="0" max="1" placeholder="例如 0.60" required>
+
+          <button type="submit" id="psel-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="psel-status" role="status" aria-live="polite"></p>
+
+        <section class="result" id="psel-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 OR 中位数</span>
+            <output class="result__value" id="psel-median">—</output>
           </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="probsens-rruymin">RR_UY|Z 下限</label>
-            <input type="number" id="probsens-rruymin" name="rruy_min" step="any" min="0" placeholder="例如 1.20" required>
+          <div class="result__item">
+            <span class="result__label">2.5% 分位</span>
+            <output class="result__value" id="psel-lower">—</output>
           </div>
-          <div class="field">
-            <label for="probsens-rruymax">RR_UY|Z 上限</label>
-            <input type="number" id="probsens-rruymax" name="rruy_max" step="any" min="0" placeholder="例如 1.80" required>
+          <div class="result__item">
+            <span class="result__label">97.5% 分位</span>
+            <output class="result__value" id="psel-upper">—</output>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="probsens-dist">分布类型</label>
-          <select id="probsens-dist" name="dist">
-            <option value="uniform" selected>uniform · 区间内均匀</option>
-            <option value="normal">normal · 正态（截断到合法域）</option>
-            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-            <option value="beta">beta · shape1 / shape2</option>
-            <option value="triangular">triangular · 对称三角（下限/上限）</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="probsens-reps">模拟次数（1–10000）</label>
-          <input type="number" id="probsens-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
-        </div>
-
-        <button type="submit" id="probsens-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="probsens-status" role="status" aria-live="polite"></p>
-
-      <section class="result" id="probsens-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 RR 中位数</span>
-          <output class="result__value" id="probsens-median">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">2.5% 分位</span>
-          <output class="result__value" id="probsens-lower">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">97.5% 分位</span>
-          <output class="result__value" id="probsens-upper">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">有效模拟次数</span>
-          <output class="result__value" id="probsens-valid">—</output>
-        </div>
+          <div class="result__item">
+            <span class="result__label">有效模拟次数</span>
+            <output class="result__value" id="psel-valid">—</output>
+          </div>
+        </section>
       </section>
-    </section>
 
-    <section class="card">
-      <header class="card__header">
-        <h2>选择偏倚 OR 的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">按所选分布对四个选择概率抽样，给出校正后 OR 的中位数与 95% 区间</p>
-      </header>
-
-      <form class="form" id="psel-form" novalidate>
-        <div class="field">
-          <label for="psel-orr">OR（观测值）</label>
-          <input type="number" id="psel-orr" name="orr" step="any" min="0" placeholder="例如 2.00" required>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="psel-s11min">S11 · P(入选 | 病例) 下限</label>
-            <input type="number" id="psel-s11min" name="s11_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="psel-s11max">S11 · P(入选 | 病例) 上限</label>
-            <input type="number" id="psel-s11max" name="s11_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="psel-s10min">S10 · P(未入选 | 病例) 下限</label>
-            <input type="number" id="psel-s10min" name="s10_min" step="any" min="0" max="1" placeholder="例如 0.05" required>
-          </div>
-          <div class="field">
-            <label for="psel-s10max">S10 · P(未入选 | 病例) 上限</label>
-            <input type="number" id="psel-s10max" name="s10_max" step="any" min="0" max="1" placeholder="例如 0.15" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="psel-s01min">S01 · P(入选 | 对照) 下限</label>
-            <input type="number" id="psel-s01min" name="s01_min" step="any" min="0" max="1" placeholder="例如 0.75" required>
-          </div>
-          <div class="field">
-            <label for="psel-s01max">S01 · P(入选 | 对照) 上限</label>
-            <input type="number" id="psel-s01max" name="s01_max" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="psel-s00min">S00 · P(未入选 | 对照) 下限</label>
-            <input type="number" id="psel-s00min" name="s00_min" step="any" min="0" max="1" placeholder="例如 0.15" required>
-          </div>
-          <div class="field">
-            <label for="psel-s00max">S00 · P(未入选 | 对照) 上限</label>
-            <input type="number" id="psel-s00max" name="s00_max" step="any" min="0" max="1" placeholder="例如 0.25" required>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="psel-dist">分布类型</label>
-          <select id="psel-dist" name="dist">
-            <option value="uniform" selected>uniform · 区间内均匀</option>
-            <option value="normal">normal · 正态（截断到合法域）</option>
-            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-            <option value="beta">beta · shape1 / shape2</option>
-            <option value="triangular">triangular · 对称三角（下限/上限）</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="psel-reps">模拟次数（1–10000）</label>
-          <input type="number" id="psel-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
-        </div>
-
-        <button type="submit" id="psel-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="psel-status" role="status" aria-live="polite"></p>
-
-      <section class="result" id="psel-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 OR 中位数</span>
-          <output class="result__value" id="psel-median">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">2.5% 分位</span>
-          <output class="result__value" id="psel-lower">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">97.5% 分位</span>
-          <output class="result__value" id="psel-upper">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">有效模拟次数</span>
-          <output class="result__value" id="psel-valid">—</output>
-        </div>
-      </section>
-    </section>
-
-    <section class="card">
-      <header class="card__header">
-        <h2>暴露误分类的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">按所选分布对暴露分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
-      </header>
-
-      <form class="form" id="pexp-form" novalidate>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col"></th>
-              <th scope="col">暴露</th>
-              <th scope="col">未暴露</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">病例</th>
-              <td><input type="number" id="pexp-a" name="a" step="any" min="0" placeholder="a" required></td>
-              <td><input type="number" id="pexp-b" name="b" step="any" min="0" placeholder="b" required></td>
-            </tr>
-            <tr>
-              <th scope="row">非病例</th>
-              <td><input type="number" id="pexp-c" name="c" step="any" min="0" placeholder="c" required></td>
-              <td><input type="number" id="pexp-d" name="d" step="any" min="0" placeholder="d" required></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pexp-se1min">Se_Y1 下限</label>
-            <input type="number" id="pexp-se1min" name="se1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="pexp-se1max">Se_Y1 上限</label>
-            <input type="number" id="pexp-se1max" name="se1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pexp-sp1min">Sp_Y1 下限</label>
-            <input type="number" id="pexp-sp1min" name="sp1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="pexp-sp1max">Sp_Y1 上限</label>
-            <input type="number" id="pexp-sp1max" name="sp1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pexp-se0min">Se_Y0 下限</label>
-            <input type="number" id="pexp-se0min" name="se0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="pexp-se0max">Se_Y0 上限</label>
-            <input type="number" id="pexp-se0max" name="se0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pexp-sp0min">Sp_Y0 下限</label>
-            <input type="number" id="pexp-sp0min" name="sp0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
-          </div>
-          <div class="field">
-            <label for="pexp-sp0max">Sp_Y0 上限</label>
-            <input type="number" id="pexp-sp0max" name="sp0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="pexp-dist">分布类型</label>
-          <select id="pexp-dist" name="dist">
-            <option value="uniform" selected>uniform · 区间内均匀</option>
-            <option value="normal">normal · 正态（截断到合法域）</option>
-            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-            <option value="beta">beta · shape1 / shape2</option>
-            <option value="triangular">triangular · 对称三角（下限/上限）</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="pexp-reps">模拟次数（1–10000）</label>
-          <input type="number" id="pexp-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
-        </div>
-
-        <button type="submit" id="pexp-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="pexp-status" role="status" aria-live="polite"></p>
-
-      <section class="result" id="pexp-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 OR 中位数</span>
-          <output class="result__value" id="pexp-median">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">2.5% 分位</span>
-          <output class="result__value" id="pexp-lower">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">97.5% 分位</span>
-          <output class="result__value" id="pexp-upper">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">有效模拟次数</span>
-          <output class="result__value" id="pexp-valid">—</output>
-        </div>
-      </section>
-    </section>
-
-    <section class="card">
-      <header class="card__header">
-        <h2>结局误分类的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">按所选分布对结局分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
-      </header>
-
-      <form class="form" id="pout-form" novalidate>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col"></th>
-              <th scope="col">暴露</th>
-              <th scope="col">未暴露</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">病例</th>
-              <td><input type="number" id="pout-a" name="a" step="any" min="0" placeholder="a" required></td>
-              <td><input type="number" id="pout-b" name="b" step="any" min="0" placeholder="b" required></td>
-            </tr>
-            <tr>
-              <th scope="row">非病例</th>
-              <td><input type="number" id="pout-c" name="c" step="any" min="0" placeholder="c" required></td>
-              <td><input type="number" id="pout-d" name="d" step="any" min="0" placeholder="d" required></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pout-sez1min">Se_Z1 下限</label>
-            <input type="number" id="pout-sez1min" name="se_z1_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
-          </div>
-          <div class="field">
-            <label for="pout-sez1max">Se_Z1 上限</label>
-            <input type="number" id="pout-sez1max" name="se_z1_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pout-spz1min">Sp_Z1 下限</label>
-            <input type="number" id="pout-spz1min" name="sp_z1_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-          <div class="field">
-            <label for="pout-spz1max">Sp_Z1 上限</label>
-            <input type="number" id="pout-spz1max" name="sp_z1_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pout-sez0min">Se_Z0 下限</label>
-            <input type="number" id="pout-sez0min" name="se_z0_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
-          </div>
-          <div class="field">
-            <label for="pout-sez0max">Se_Z0 上限</label>
-            <input type="number" id="pout-sez0max" name="se_z0_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="pout-spz0min">Sp_Z0 下限</label>
-            <input type="number" id="pout-spz0min" name="sp_z0_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
-          </div>
-          <div class="field">
-            <label for="pout-spz0max">Sp_Z0 上限</label>
-            <input type="number" id="pout-spz0max" name="sp_z0_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="pout-dist">分布类型</label>
-          <select id="pout-dist" name="dist">
-            <option value="uniform" selected>uniform · 区间内均匀</option>
-            <option value="normal">normal · 正态（截断到合法域）</option>
-            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-            <option value="beta">beta · shape1 / shape2</option>
-            <option value="triangular">triangular · 对称三角（下限/上限）</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="pout-reps">模拟次数（1–10000）</label>
-          <input type="number" id="pout-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
-        </div>
-
-        <button type="submit" id="pout-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="pout-status" role="status" aria-live="polite"></p>
-
-      <section class="result" id="pout-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 OR 中位数</span>
-          <output class="result__value" id="pout-median">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">2.5% 分位</span>
-          <output class="result__value" id="pout-lower">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">97.5% 分位</span>
-          <output class="result__value" id="pout-upper">—</output>
-        </div>
-        <div class="result__item">
-          <span class="result__label">有效模拟次数</span>
-          <output class="result__value" id="pout-valid">—</output>
-        </div>
-      </section>
-    </section>
-
-    <section class="card">
-      <header class="card__header">
-        <h2>多分类未测量混杂 RR 校正</h2>
-        <p class="card__subtitle">参考水平 u' 之外的各水平按两层流行率与相对参考水平的 RR 录入，输出校正后 RR</p>
-      </header>
-
-      <form class="form" id="muc-form" novalidate>
-        <div class="field">
-          <label for="muc-rr">RR_obs · 观测风险比</label>
-          <input type="number" id="muc-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
-        </div>
-
-        <div class="fields fields--pair">
-          <div class="field">
-            <label for="muc-ref0">P(U=u'|Z=0) · 参考水平</label>
-            <input type="number" id="muc-ref0" name="p_ref0" step="any" min="0" max="1" placeholder="例如 0.50" required>
-          </div>
-          <div class="field">
-            <label for="muc-ref1">P(U=u'|Z=1) · 参考水平</label>
-            <input type="number" id="muc-ref1" name="p_ref1" step="any" min="0" max="1" placeholder="例如 0.40" required>
-          </div>
-        </div>
-
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">水平</th>
-              <th scope="col">P(U=u|Z=0)</th>
-              <th scope="col">P(U=u|Z=1)</th>
-              <th scope="col">RR_uu'Y|Z</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">u1</th>
-              <td><input type="number" id="muc-u1-p0" name="u1_p0" step="any" min="0" max="1" placeholder="例如 0.20" required></td>
-              <td><input type="number" id="muc-u1-p1" name="u1_p1" step="any" min="0" max="1" placeholder="例如 0.35" required></td>
-              <td><input type="number" id="muc-u1-rr" name="u1_rr" step="any" min="0" placeholder="例如 3.00" required></td>
-            </tr>
-            <tr>
-              <th scope="row">u2</th>
-              <td><input type="number" id="muc-u2-p0" name="u2_p0" step="any" min="0" max="1" placeholder="可留空"></td>
-              <td><input type="number" id="muc-u2-p1" name="u2_p1" step="any" min="0" max="1" placeholder="可留空"></td>
-              <td><input type="number" id="muc-u2-rr" name="u2_rr" step="any" min="0" placeholder="可留空"></td>
-            </tr>
-            <tr>
-              <th scope="row">u3</th>
-              <td><input type="number" id="muc-u3-p0" name="u3_p0" step="any" min="0" max="1" placeholder="可留空"></td>
-              <td><input type="number" id="muc-u3-p1" name="u3_p1" step="any" min="0" max="1" placeholder="可留空"></td>
-              <td><input type="number" id="muc-u3-rr" name="u3_rr" step="any" min="0" placeholder="可留空"></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <button type="submit" id="muc-submit" disabled>计算</button>
-      </form>
-
-      <p class="status" id="muc-status" role="status" aria-live="polite"></p>
-
-      <section class="result result--single" id="muc-result" hidden>
-        <div class="result__item">
-          <span class="result__label">校正后 RR</span>
-          <output class="result__value" id="muc-adjusted">—</output>
-        </div>
-      </section>
-    </section>
+    </details>
 
     <section class="page__note">
       <p>
