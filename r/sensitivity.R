@@ -4,8 +4,8 @@
 # Base R only: webR does not need to install any package.
 
 # 通用入口：把 HR / RR / OR 换算到 RR 尺度后计算 E-value
-# rare 只影响 OR：罕见结局近似 RR ≈ OR，常见结局取 sqrt(OR)
-# HR 只覆盖罕见结局（<15%），等价于 RR ≈ HR，忽略 rare
+# rare 影响 OR 与 HR：罕见结局近似 RR ≈ 效应量，常见结局需要换算
+# HR 常见结局用 (1 - 0.5^sqrt(x)) / (1 - 0.5^sqrt(1/x)) 近似
 evalue_from_effect <- function(effect_type, est, ci_low, ci_up, rare = TRUE) {
   validate_effect_input(effect_type, est, ci_low, ci_up, rare)
 
@@ -28,12 +28,33 @@ evalue_from_hr <- function(hr, ci_lower, ci_upper) {
 }
 
 # 把效应量换算到 RR 尺度
-# HR 与 RR 直接取原值；OR 仅常见结局取平方根（罕见结局直接取原值）
+# RR 与 HR 罕见结局直接取原值；OR 仅常见结局取平方根；HR 常见结局走近似公式
 effect_to_rr <- function(effect_type, value, rare) {
   if (effect_type == "OR" && !rare) {
     return(sqrt(value))
   }
+  if (effect_type == "HR" && !rare) {
+    return(hr_common_to_rr(value))
+  }
   value
+}
+
+# HR 常见结局近似：RR ≈ (1 - 0.5^sqrt(HR)) / (1 - 0.5^sqrt(1/HR))
+# 0.5^sqrt(x) 是 0.5 的 sqrt(x) 次方，指数与分子分母都必须落在有效范围
+hr_common_to_rr <- function(value) {
+  if (!is.finite(value) || value <= 0) {
+    stop("HR 超出常见结局近似公式适用范围")
+  }
+  num <- 1 - 0.5^sqrt(value)
+  den <- 1 - 0.5^sqrt(1 / value)
+  if (!is.finite(num) || !is.finite(den) || num <= 0 || den <= 0) {
+    stop("HR 超出常见结局近似公式适用范围")
+  }
+  rr <- num / den
+  if (!is.finite(rr) || rr <= 0) {
+    stop("HR 超出常见结局近似公式适用范围")
+  }
+  rr
 }
 
 # E = RR + sqrt(RR * (RR - 1))，对 RR < 1 取倒数后计算

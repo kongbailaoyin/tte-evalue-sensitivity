@@ -240,19 +240,6 @@ body {
   box-shadow: 0 0 0 3px rgba(47, 111, 235, 0.15);
 }
 
-.field__static {
-  padding: 10px 12px;
-  font-size: 14px;
-  color: var(--muted);
-  background: #f7f8fa;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-}
-
-.field__static[hidden] {
-  display: none;
-}
-
 .form button {
   padding: 11px 16px;
   font-family: inherit;

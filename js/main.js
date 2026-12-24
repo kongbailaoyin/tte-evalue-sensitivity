@@ -23,7 +23,6 @@ const ciElement = document.getElementById('evalue-ci');
 const effectTypeElement = document.getElementById('evalue-effect-type');
 const rareElement = document.getElementById('evalue-rare');
 const rareFieldElement = document.getElementById('evalue-rare-field');
-const rareStaticElement = document.getElementById('evalue-rare-static');
 const estLabelElement = document.getElementById('evalue-est-label');
 
 // 效应指标决定点估计的标签与「结局发生率」的选项文案
@@ -32,8 +31,9 @@ const EFFECT_LABELS = {
   RR: '危险度比（risk ratio, RR）',
   OR: '比值比（odds ratio, OR）',
 };
-// 只有 OR 需要用户选择结局发生率，HR 与 RR 一律按罕见结局处理
+// HR 与 OR 需要用户选择结局发生率，RR 直接代入、不需要该字段
 const RARE_LABELS = {
+  HR: ['罕见（<15%）', '常见（≥15%）'],
   OR: ['罕见（<15%）', '常见（15%–85%）'],
 };
 
@@ -193,17 +193,15 @@ initWebR()
   });
 
 // 切换效应指标时同步点估计标签与「结局发生率」字段
-// RR 不需要该字段；HR 只有罕见结局一种情形，固定为直接代入；OR 才区分罕见/常见
+// RR 不需要该字段；HR 与 OR 各自提供「罕见 / 常见」两个选项
 function syncEffectFields() {
   const effectType = effectTypeElement.value;
   estLabelElement.textContent = EFFECT_LABELS[effectType] ?? EFFECT_LABELS.HR;
 
   rareFieldElement.hidden = effectType === 'RR';
-  rareElement.hidden = effectType === 'HR';
-  rareStaticElement.hidden = effectType !== 'HR';
-
-  if (effectType === 'OR') {
-    const [rareText, commonText] = RARE_LABELS.OR;
+  const rareLabels = RARE_LABELS[effectType];
+  if (rareLabels) {
+    const [rareText, commonText] = rareLabels;
     rareElement.options[0].textContent = rareText;
     rareElement.options[1].textContent = commonText;
   } else {
@@ -221,7 +219,7 @@ form.addEventListener('submit', async (event) => {
   }
 
   const effectType = effectTypeElement.value;
-  const rare = effectType === 'OR' ? rareElement.value === 'rare' : true;
+  const rare = effectType === 'RR' ? true : rareElement.value === 'rare';
   const data = new FormData(form);
   const raw = ['est', 'ci_lower', 'ci_upper'].map((name) => String(data.get(name) ?? '').trim());
 
