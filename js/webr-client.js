@@ -280,3 +280,28 @@ async function evalProbsens(functionName, values, dist) {
     validReps: Math.round(validReps),
   };
 }
+
+export async function unmeasuredConfoundingRrMulti(rrObs, pRef0, pRef1, pU0, pU1, rrUu) {
+  const webR = await initWebR();
+  const args = [
+    toRNumber(rrObs),
+    toRNumber(pRef0),
+    toRNumber(pRef1),
+    toRVector(pU0),
+    toRVector(pU1),
+    toRVector(rrUu),
+  ].join(', ');
+  const rrAdjusted = await webR.evalRNumber(`unmeasured_confounding_rr_multi(${args})`);
+
+  if (!Number.isFinite(rrAdjusted)) {
+    throw new Error('R 返回的结果不是有效数值');
+  }
+  return rrAdjusted;
+}
+
+function toRVector(values) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error('向量参数不能为空');
+  }
+  return `c(${values.map(toRNumber).join(', ')})`;
+}
