@@ -445,6 +445,92 @@
         </div>
       </section>
     </section>
+
+    <section class="card">
+      <header class="card__header">
+        <h2>选择偏倚 OR 的概率偏倚分析（Monte Carlo）</h2>
+        <p class="card__subtitle">对四个选择概率按区间均匀抽样，给出校正后 OR 的中位数与 95% 区间</p>
+      </header>
+
+      <form class="form" id="psel-form" novalidate>
+        <div class="field">
+          <label for="psel-orr">OR（观测值）</label>
+          <input type="number" id="psel-orr" name="orr" step="any" min="0" placeholder="例如 2.00" required>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="psel-s11min">S11 · P(入选 | 病例) 下限</label>
+            <input type="number" id="psel-s11min" name="s11_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
+          </div>
+          <div class="field">
+            <label for="psel-s11max">S11 · P(入选 | 病例) 上限</label>
+            <input type="number" id="psel-s11max" name="s11_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="psel-s10min">S10 · P(未入选 | 病例) 下限</label>
+            <input type="number" id="psel-s10min" name="s10_min" step="any" min="0" max="1" placeholder="例如 0.05" required>
+          </div>
+          <div class="field">
+            <label for="psel-s10max">S10 · P(未入选 | 病例) 上限</label>
+            <input type="number" id="psel-s10max" name="s10_max" step="any" min="0" max="1" placeholder="例如 0.15" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="psel-s01min">S01 · P(入选 | 对照) 下限</label>
+            <input type="number" id="psel-s01min" name="s01_min" step="any" min="0" max="1" placeholder="例如 0.75" required>
+          </div>
+          <div class="field">
+            <label for="psel-s01max">S01 · P(入选 | 对照) 上限</label>
+            <input type="number" id="psel-s01max" name="s01_max" step="any" min="0" max="1" placeholder="例如 0.85" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="psel-s00min">S00 · P(未入选 | 对照) 下限</label>
+            <input type="number" id="psel-s00min" name="s00_min" step="any" min="0" max="1" placeholder="例如 0.15" required>
+          </div>
+          <div class="field">
+            <label for="psel-s00max">S00 · P(未入选 | 对照) 上限</label>
+            <input type="number" id="psel-s00max" name="s00_max" step="any" min="0" max="1" placeholder="例如 0.25" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="psel-reps">模拟次数（1–10000）</label>
+          <input type="number" id="psel-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+        </div>
+
+        <button type="submit" id="psel-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="psel-status" role="status" aria-live="polite"></p>
+
+      <section class="result" id="psel-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 OR 中位数</span>
+          <output class="result__value" id="psel-median">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">2.5% 分位</span>
+          <output class="result__value" id="psel-lower">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">97.5% 分位</span>
+          <output class="result__value" id="psel-upper">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">有效模拟次数</span>
+          <output class="result__value" id="psel-valid">—</output>
+        </div>
+      </section>
+    </section>
   </main>
 
   <script type="module" src="./js/main.js"></script>

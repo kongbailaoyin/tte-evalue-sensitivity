@@ -8,6 +8,7 @@ import {
   unmeasuredConfoundingRd,
   ruleOutOrEc,
   probsensConfRr,
+  probsensSelectionOr,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -77,6 +78,15 @@ const probsensLowerElement = document.getElementById('probsens-lower');
 const probsensUpperElement = document.getElementById('probsens-upper');
 const probsensValidElement = document.getElementById('probsens-valid');
 
+const pselForm = document.getElementById('psel-form');
+const pselSubmitButton = document.getElementById('psel-submit');
+const pselStatusElement = document.getElementById('psel-status');
+const pselResultElement = document.getElementById('psel-result');
+const pselMedianElement = document.getElementById('psel-median');
+const pselLowerElement = document.getElementById('psel-lower');
+const pselUpperElement = document.getElementById('psel-upper');
+const pselValidElement = document.getElementById('psel-valid');
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -95,6 +105,7 @@ initWebR()
     ucrdSubmitButton.disabled = false;
     ruleoutSubmitButton.disabled = false;
     probsensSubmitButton.disabled = false;
+    pselSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -107,6 +118,7 @@ initWebR()
     setStatus(ucrdStatusElement, message, 'error');
     setStatus(ruleoutStatusElement, message, 'error');
     setStatus(probsensStatusElement, message, 'error');
+    setStatus(pselStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -523,6 +535,89 @@ probsensForm.addEventListener('submit', async (event) => {
     setStatus(probsensStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     probsensSubmitButton.disabled = false;
+  }
+});
+
+pselForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(pselForm);
+  const names = [
+    'orr',
+    's11_min', 's11_max', 's10_min', 's10_max',
+    's01_min', 's01_max', 's00_min', 's00_max',
+    'reps',
+  ];
+  const raw = names.map((name) => String(data.get(name) ?? '').trim());
+
+  if (raw.some((text) => text === '')) {
+    setStatus(pselStatusElement, '请填写完整的十个数字', 'error');
+    return;
+  }
+
+  const [
+    orr,
+    s11Min, s11Max, s10Min, s10Max,
+    s01Min, s01Max, s00Min, s00Max,
+    reps,
+  ] = raw.map(Number);
+  if (
+    ![orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps]
+      .every(Number.isFinite)
+  ) {
+    setStatus(pselStatusElement, '十个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (!(orr > 0)) {
+    setStatus(pselStatusElement, 'OR 必须是正数', 'error');
+    return;
+  }
+  if (!(s11Min > 0 && s11Max <= 1 && s11Min <= s11Max)) {
+    setStatus(pselStatusElement, 'S11 的区间必须满足 0 < 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!(s00Min > 0 && s00Max <= 1 && s00Min <= s00Max)) {
+    setStatus(pselStatusElement, 'S00 的区间必须满足 0 < 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!(s10Min >= 0 && s10Max <= 1 && s10Min <= s10Max)) {
+    setStatus(pselStatusElement, 'S10 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!(s01Min >= 0 && s01Max <= 1 && s01Min <= s01Max)) {
+    setStatus(pselStatusElement, 'S01 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
+    setStatus(pselStatusElement, '模拟次数必须是 1 到 10000 之间的整数', 'error');
+    return;
+  }
+
+  pselSubmitButton.disabled = true;
+  setStatus(pselStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await probsensSelectionOr(
+      orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps,
+    );
+    pselMedianElement.textContent = result.median === null ? '—' : format(result.median);
+    pselLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
+    pselUpperElement.textContent = result.upper === null ? '—' : format(result.upper);
+    pselValidElement.textContent = String(result.validReps);
+    pselResultElement.hidden = false;
+    if (result.validReps === 0) {
+      setStatus(pselStatusElement, '所有抽样均无效，无法给出分位数', 'error');
+    } else {
+      setStatus(pselStatusElement, `计算完成（有效 ${result.validReps} 次）`, 'ok');
+    }
+  } catch (error) {
+    pselResultElement.hidden = true;
+    setStatus(pselStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    pselSubmitButton.disabled = false;
   }
 });
 

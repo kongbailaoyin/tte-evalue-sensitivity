@@ -166,3 +166,43 @@ export async function probsensConfRr(rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin,
     validReps: Math.round(validReps),
   };
 }
+
+export async function probsensSelectionOr(
+  orr,
+  s11Min,
+  s11Max,
+  s10Min,
+  s10Max,
+  s01Min,
+  s01Max,
+  s00Min,
+  s00Max,
+  reps,
+) {
+  return evalProbsens('probsens_selection_or', [
+    orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps,
+  ]);
+}
+
+// 概率偏倚分析共用：R 返回长度 4 的数值向量，
+// 顺序固定为 中位数 / 2.5% 分位 / 97.5% 分位 / 有效模拟次数
+async function evalProbsens(functionName, values) {
+  const webR = await initWebR();
+  const args = values.map(toRNumber).join(', ');
+  const stats = await webR.evalRRaw(`${functionName}(${args})`, 'number[]');
+
+  if (stats.length !== 4) {
+    throw new Error('R 返回的结果长度不是 4');
+  }
+
+  const [median, lower, upper, validReps] = stats;
+  if (!Number.isFinite(validReps)) {
+    throw new Error('R 返回的有效模拟次数不是有效数值');
+  }
+  return {
+    median: Number.isFinite(median) ? median : null,
+    lower: Number.isFinite(lower) ? lower : null,
+    upper: Number.isFinite(upper) ? upper : null,
+    validReps: Math.round(validReps),
+  };
+}

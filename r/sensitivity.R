@@ -266,3 +266,59 @@ probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
   stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
   c(stats, length(valid))
 }
+
+# 选择偏倚 OR 校正的概率偏倚分析（Monte Carlo，TARGET 框架 1.4.2）
+# 四个选择概率在给定区间内均匀抽样，逐次调用 selection_bias_or() 计算校正 OR
+# 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
+probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
+                                  s01_min, s01_max, s00_min, s00_max, reps = 1000) {
+  values <- c(orr, s11_min, s11_max, s10_min, s10_max,
+              s01_min, s01_max, s00_min, s00_max, reps)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("all inputs must be finite numbers")
+  }
+  if (orr <= 0) {
+    stop("orr must be positive")
+  }
+  # selection_bias_or() 要求 S11 与 S00 严格大于 0，S10/S01 允许为 0
+  if (s11_min <= 0 || s11_min > s11_max || s11_max > 1) {
+    stop("S11 range must satisfy 0 < min <= max <= 1")
+  }
+  if (s00_min <= 0 || s00_min > s00_max || s00_max > 1) {
+    stop("S00 range must satisfy 0 < min <= max <= 1")
+  }
+  if (s10_min < 0 || s10_min > s10_max || s10_max > 1) {
+    stop("S10 range must satisfy 0 <= min <= max <= 1")
+  }
+  if (s01_min < 0 || s01_min > s01_max || s01_max > 1) {
+    stop("S01 range must satisfy 0 <= min <= max <= 1")
+  }
+  if (reps < 1 || reps > 10000) {
+    stop("reps must be between 1 and 10000")
+  }
+  reps <- as.integer(reps)
+
+  # 固定种子，保证同一组输入的结果可复现
+  set.seed(20240101)
+  s11 <- runif(reps, s11_min, s11_max)
+  s10 <- runif(reps, s10_min, s10_max)
+  s01 <- runif(reps, s01_min, s01_max)
+  s00 <- runif(reps, s00_min, s00_max)
+
+  # 单次抽样失败只产生一个 NA，不中断整批
+  draws <- vapply(seq_len(reps), function(i) {
+    tryCatch(
+      selection_bias_or(orr, s11[i], s10[i], s01[i], s00[i]),
+      error = function(e) NA_real_
+    )
+  }, numeric(1))
+
+  # OR = 0 在数学上合法，只过滤 NA 与非有限值
+  valid <- draws[is.finite(draws)]
+  if (length(valid) == 0) {
+    return(c(NA_real_, NA_real_, NA_real_, 0))
+  }
+
+  stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
+  c(stats, length(valid))
+}
