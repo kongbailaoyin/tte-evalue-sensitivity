@@ -195,6 +195,22 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 页脚方法学说明：低调的辅助文字，不参与卡片视觉层级 */
+.page__note {
+  padding: 0 4px;
+  font-size: 0.85rem;
+  color: #555;
+  line-height: 1.65;
+}
+
+.page__note p {
+  margin: 0 0 8px;
+}
+
+.page__note p:last-child {
+  margin-bottom: 0;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
