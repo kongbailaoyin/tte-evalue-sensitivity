@@ -93,3 +93,52 @@ async function evalMisclass(functionName, values) {
   }
   return { a: cellA, b: cellB, c: cellC, d: cellD, or: orAdjusted };
 }
+
+export async function unmeasuredConfoundingRr(rrObs, pUZ0, pUZ1, rrUy) {
+  const webR = await initWebR();
+  const args = [rrObs, pUZ0, pUZ1, rrUy].map(toRNumber).join(', ');
+  const rrAdjusted = await webR.evalRNumber(`unmeasured_confounding_rr(${args})`);
+
+  if (!Number.isFinite(rrAdjusted)) {
+    throw new Error('R 返回的结果不是有效数值');
+  }
+  return rrAdjusted;
+}
+
+export async function unmeasuredConfoundingRd(rdObs, pUZ0, pUZ1, rdUy) {
+  const webR = await initWebR();
+  const args = [rdObs, pUZ0, pUZ1, rdUy].map(toRNumber).join(', ');
+  const rdAdjusted = await webR.evalRNumber(`unmeasured_confounding_rd(${args})`);
+
+  if (!Number.isFinite(rdAdjusted)) {
+    throw new Error('R 返回的结果不是有效数值');
+  }
+  return rdAdjusted;
+}
+
+export async function ruleOutOrEc(arr, rrCd, pC, pE) {
+  const webR = await initWebR();
+  const args = [arr, rrCd, pC, pE].map(toRNumber).join(', ');
+  // 四个字段类型不统一（数值/布尔/字符串），统一转成字符一次取回，
+  // 顺序固定为 pc1 / or_ec / feasible / message。
+  // 用 paste 而非 as.character：R 侧的 NA 会被转成字符串 "NA"，
+  // 否则字符向量里的 NA 会让 webR 的 string[] 转换报错。
+  const parts = await webR.evalRRaw(
+    `paste(unlist(rule_out_or_ec(${args})[c("pc1", "or_ec", "feasible", "message")]))`,
+    'string[]',
+  );
+
+  if (parts.length !== 4) {
+    throw new Error('R 返回的结果长度不是 4');
+  }
+
+  const [pc1, orEc, feasible, message] = parts;
+  const pc1Value = Number(pc1);
+  const orEcValue = Number(orEc);
+  return {
+    pc1: Number.isNaN(pc1Value) ? null : pc1Value,
+    orEc: Number.isNaN(orEcValue) ? null : orEcValue,
+    feasible: feasible === 'TRUE',
+    message,
+  };
+}

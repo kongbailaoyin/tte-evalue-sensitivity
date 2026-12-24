@@ -4,6 +4,9 @@ import {
   selectionBiasOr,
   misclassExposure,
   misclassOutcome,
+  unmeasuredConfoundingRr,
+  unmeasuredConfoundingRd,
+  ruleOutOrEc,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -43,6 +46,27 @@ const outmisCells = {
   d: document.getElementById('outmis-out-d'),
 };
 
+const ucrrForm = document.getElementById('ucrr-form');
+const ucrrSubmitButton = document.getElementById('ucrr-submit');
+const ucrrStatusElement = document.getElementById('ucrr-status');
+const ucrrResultElement = document.getElementById('ucrr-result');
+const ucrrAdjustedElement = document.getElementById('ucrr-adjusted');
+
+const ucrdForm = document.getElementById('ucrd-form');
+const ucrdSubmitButton = document.getElementById('ucrd-submit');
+const ucrdStatusElement = document.getElementById('ucrd-status');
+const ucrdResultElement = document.getElementById('ucrd-result');
+const ucrdAdjustedElement = document.getElementById('ucrd-adjusted');
+
+const ruleoutForm = document.getElementById('ruleout-form');
+const ruleoutSubmitButton = document.getElementById('ruleout-submit');
+const ruleoutStatusElement = document.getElementById('ruleout-status');
+const ruleoutResultElement = document.getElementById('ruleout-result');
+const ruleoutFeasibleElement = document.getElementById('ruleout-feasible');
+const ruleoutPc1Element = document.getElementById('ruleout-pc1');
+const ruleoutOrecElement = document.getElementById('ruleout-orec');
+const ruleoutMessageElement = document.getElementById('ruleout-message');
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -57,6 +81,9 @@ initWebR()
     biasSubmitButton.disabled = false;
     expmisSubmitButton.disabled = false;
     outmisSubmitButton.disabled = false;
+    ucrrSubmitButton.disabled = false;
+    ucrdSubmitButton.disabled = false;
+    ruleoutSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -65,6 +92,9 @@ initWebR()
     setStatus(biasStatusElement, message, 'error');
     setStatus(expmisStatusElement, message, 'error');
     setStatus(outmisStatusElement, message, 'error');
+    setStatus(ucrrStatusElement, message, 'error');
+    setStatus(ucrdStatusElement, message, 'error');
+    setStatus(ruleoutStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -273,6 +303,148 @@ outmisForm.addEventListener('submit', async (event) => {
     setStatus(outmisStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     outmisSubmitButton.disabled = false;
+  }
+});
+
+ucrrForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(ucrrForm);
+  const raw = ['rr_obs', 'p_u_z0', 'p_u_z1', 'rr_uy'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(ucrrStatusElement, '请填写完整的四个数字', 'error');
+    return;
+  }
+
+  const [rrObs, pUZ0, pUZ1, rrUy] = raw.map(Number);
+  if (![rrObs, pUZ0, pUZ1, rrUy].every(Number.isFinite)) {
+    setStatus(ucrrStatusElement, '四个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (!(rrObs > 0) || !(rrUy > 0)) {
+    setStatus(ucrrStatusElement, 'RR_obs 与 RR_UY|Z 必须是正数', 'error');
+    return;
+  }
+  if (![pUZ0, pUZ1].every((probability) => probability >= 0 && probability <= 1)) {
+    setStatus(ucrrStatusElement, '两个概率必须落在 0 到 1 之间', 'error');
+    return;
+  }
+
+  ucrrSubmitButton.disabled = true;
+  setStatus(ucrrStatusElement, '计算中…', 'info');
+
+  try {
+    const rrAdjusted = await unmeasuredConfoundingRr(rrObs, pUZ0, pUZ1, rrUy);
+    ucrrAdjustedElement.textContent = format(rrAdjusted);
+    ucrrResultElement.hidden = false;
+    setStatus(ucrrStatusElement, '计算完成', 'ok');
+  } catch (error) {
+    ucrrResultElement.hidden = true;
+    setStatus(ucrrStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    ucrrSubmitButton.disabled = false;
+  }
+});
+
+ucrdForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(ucrdForm);
+  const raw = ['rd_obs', 'p_u_z0', 'p_u_z1', 'rd_uy'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(ucrdStatusElement, '请填写完整的四个数字', 'error');
+    return;
+  }
+
+  const [rdObs, pUZ0, pUZ1, rdUy] = raw.map(Number);
+  if (![rdObs, pUZ0, pUZ1, rdUy].every(Number.isFinite)) {
+    setStatus(ucrdStatusElement, '四个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (rdUy < -1 || rdUy > 1) {
+    setStatus(ucrdStatusElement, 'RD_UY|Z 必须落在 -1 到 1 之间', 'error');
+    return;
+  }
+  if (![pUZ0, pUZ1].every((probability) => probability >= 0 && probability <= 1)) {
+    setStatus(ucrdStatusElement, '两个概率必须落在 0 到 1 之间', 'error');
+    return;
+  }
+
+  ucrdSubmitButton.disabled = true;
+  setStatus(ucrdStatusElement, '计算中…', 'info');
+
+  try {
+    const rdAdjusted = await unmeasuredConfoundingRd(rdObs, pUZ0, pUZ1, rdUy);
+    ucrdAdjustedElement.textContent = format(rdAdjusted);
+    ucrdResultElement.hidden = false;
+    setStatus(ucrdStatusElement, '计算完成', 'ok');
+  } catch (error) {
+    ucrdResultElement.hidden = true;
+    setStatus(ucrdStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    ucrdSubmitButton.disabled = false;
+  }
+});
+
+ruleoutForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(ruleoutForm);
+  const raw = ['arr', 'rr_cd', 'p_c', 'p_e'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(ruleoutStatusElement, '请填写完整的四个数字', 'error');
+    return;
+  }
+
+  const [arr, rrCd, pC, pE] = raw.map(Number);
+  if (![arr, rrCd, pC, pE].every(Number.isFinite)) {
+    setStatus(ruleoutStatusElement, '四个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (!(arr > 0) || !(rrCd > 0)) {
+    setStatus(ruleoutStatusElement, 'ARR 与 RR_CD 必须是正数', 'error');
+    return;
+  }
+  if (![pC, pE].every((probability) => probability > 0 && probability < 1)) {
+    setStatus(ruleoutStatusElement, 'P_C 与 P_E 必须落在 0 与 1 之间（不含端点）', 'error');
+    return;
+  }
+
+  ruleoutSubmitButton.disabled = true;
+  setStatus(ruleoutStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await ruleOutOrEc(arr, rrCd, pC, pE);
+    ruleoutFeasibleElement.textContent = result.feasible ? '可行' : '不可行';
+    ruleoutPc1Element.textContent = result.pc1 === null ? '—' : format(result.pc1);
+    ruleoutOrecElement.textContent = result.orEc === null ? '—' : format(result.orEc);
+    ruleoutMessageElement.textContent = result.message;
+    ruleoutMessageElement.dataset.kind = result.feasible ? 'ok' : 'error';
+    ruleoutResultElement.hidden = false;
+    setStatus(ruleoutStatusElement, '计算完成', 'ok');
+  } catch (error) {
+    ruleoutResultElement.hidden = true;
+    setStatus(ruleoutStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    ruleoutSubmitButton.disabled = false;
   }
 });
 

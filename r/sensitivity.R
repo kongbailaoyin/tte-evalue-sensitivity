@@ -127,3 +127,93 @@ validate_misclass_input <- function(counts, sesp) {
   }
   invisible(TRUE)
 }
+
+# 未测量混杂 RR 校正
+# RR_adj = RR_obs * (1 + p_u_z0 * (rr_uy - 1)) / (1 + p_u_z1 * (rr_uy - 1))
+# p_u_z0/p_u_z1 为未暴露者/暴露者中 U=1 的比例，rr_uy 为 U 与结局的关联
+unmeasured_confounding_rr <- function(rr_obs, p_u_z0, p_u_z1, rr_uy) {
+  values <- c(rr_obs, p_u_z0, p_u_z1, rr_uy)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("rr_obs, p_u_z0, p_u_z1 and rr_uy must be finite numbers")
+  }
+  if (rr_obs <= 0) {
+    stop("rr_obs must be positive")
+  }
+  if (rr_uy <= 0) {
+    stop("rr_uy must be positive")
+  }
+
+  probabilities <- c(p_u_z0, p_u_z1)
+  if (any(probabilities < 0 | probabilities > 1)) {
+    stop("p_u_z0 and p_u_z1 must lie between 0 and 1")
+  }
+
+  # 上述约束下分母恒为正，此处仅作防御性断言
+  denominator <- 1 + p_u_z1 * (rr_uy - 1)
+  if (denominator == 0) {
+    stop("1 + p_u_z1 * (rr_uy - 1) must not be zero")
+  }
+
+  rr_obs * (1 + p_u_z0 * (rr_uy - 1)) / denominator
+}
+
+# 未测量混杂 RD 校正
+# RD_adj = RD_obs - rd_uy * (p_u_z1 - p_u_z0)
+unmeasured_confounding_rd <- function(rd_obs, p_u_z0, p_u_z1, rd_uy) {
+  values <- c(rd_obs, p_u_z0, p_u_z1, rd_uy)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("rd_obs, p_u_z0, p_u_z1 and rd_uy must be finite numbers")
+  }
+  if (rd_uy < -1 || rd_uy > 1) {
+    stop("rd_uy must lie between -1 and 1")
+  }
+
+  probabilities <- c(p_u_z0, p_u_z1)
+  if (any(probabilities < 0 | probabilities > 1)) {
+    stop("p_u_z0 and p_u_z1 must lie between 0 and 1")
+  }
+
+  rd_obs - rd_uy * (p_u_z1 - p_u_z0)
+}
+
+# Rule-out approach（TARGET 框架 9.1.1.2）
+# 输入：arr（表观 RR）、rr_cd（混杂-结局 RR）、p_c（总体混杂率）、p_e（总体暴露率）
+# 返回：list(pc1 = ..., or_ec = ..., feasible = ..., message = ...)
+rule_out_or_ec <- function(arr, rr_cd, p_c, p_e) {
+  if (!is.finite(arr) || arr <= 0) stop("ARR 必须为正数")
+  if (!is.finite(rr_cd) || rr_cd <= 0) stop("RR_CD 必须为正数")
+  if (!is.finite(p_c) || p_c <= 0 || p_c >= 1) stop("P_C 必须在 (0,1) 内")
+  if (!is.finite(p_e) || p_e <= 0 || p_e >= 1) stop("P_E 必须在 (0,1) 内")
+
+  k <- rr_cd - 1
+  if (abs(k) < 1e-12) {
+    if (abs(arr - 1) < 1e-12) {
+      return(list(pc1 = NA_real_, or_ec = 1, feasible = TRUE,
+                  message = "RR_CD=1 且 ARR=1，无混杂效应，OR_EC=1"))
+    }
+    return(list(pc1 = NA_real_, or_ec = NA_real_, feasible = FALSE,
+                message = "RR_CD=1 时 ARR 恒为 1，无法解释 ARR != 1"))
+  }
+
+  R <- arr * p_e / (1 - p_e)
+  pc1 <- (R * p_c * k + R * (1 - p_e) - p_e) / (k * (1 + R))
+
+  lo <- max(0, p_c + p_e - 1)
+  hi <- min(p_c, p_e)
+  tol <- 1e-9
+  if (!is.finite(pc1) || pc1 <= lo + tol || pc1 >= hi - tol) {
+    return(list(pc1 = pc1, or_ec = NA_real_, feasible = FALSE,
+                message = "解出的 P_C1 超出合法联合概率范围，给定参数不可行"))
+  }
+
+  num <- pc1 * (1 - p_c - p_e + pc1)
+  den <- (p_c - pc1) * (p_e - pc1)
+  if (abs(den) < 1e-12) {
+    return(list(pc1 = pc1, or_ec = NA_real_, feasible = FALSE,
+                message = "分母为 0，OR_EC 无法计算"))
+  }
+
+  or_ec <- num / den
+  list(pc1 = pc1, or_ec = or_ec, feasible = TRUE,
+       message = "可行：该 RR_CD 与 OR_EC 组合恰好把观察到的 ARR 解释到 1")
+}

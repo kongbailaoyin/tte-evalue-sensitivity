@@ -250,6 +250,127 @@
         </div>
       </section>
     </section>
+    <section class="card">
+      <header class="card__header">
+        <h2>未测量混杂 RR 校正</h2>
+        <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测风险比</p>
+      </header>
+
+      <form class="form" id="ucrr-form" novalidate>
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="ucrr-rr">RR_obs · 观测风险比</label>
+            <input type="number" id="ucrr-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
+          </div>
+          <div class="field">
+            <label for="ucrr-rruy">RR_UY|Z · 混杂与结局的关联</label>
+            <input type="number" id="ucrr-rruy" name="rr_uy" step="any" min="0" placeholder="例如 1.50" required>
+          </div>
+          <div class="field">
+            <label for="ucrr-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
+            <input type="number" id="ucrr-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
+          </div>
+          <div class="field">
+            <label for="ucrr-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
+            <input type="number" id="ucrr-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
+          </div>
+        </div>
+        <button type="submit" id="ucrr-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="ucrr-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="ucrr-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 RR</span>
+          <output class="result__value" id="ucrr-adjusted">—</output>
+        </div>
+      </section>
+    </section>
+
+    <section class="card">
+      <header class="card__header">
+        <h2>未测量混杂 RD 校正</h2>
+        <p class="card__subtitle">按混杂因素 U 与暴露、结局的风险差校正观测风险差</p>
+      </header>
+
+      <form class="form" id="ucrd-form" novalidate>
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="ucrd-rd">RD_obs · 观测风险差</label>
+            <input type="number" id="ucrd-rd" name="rd_obs" step="any" placeholder="例如 0.10" required>
+          </div>
+          <div class="field">
+            <label for="ucrd-rduy">RD_UY|Z · 混杂与结局的风险差</label>
+            <input type="number" id="ucrd-rduy" name="rd_uy" step="any" min="-1" max="1" placeholder="例如 0.05" required>
+          </div>
+          <div class="field">
+            <label for="ucrd-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
+            <input type="number" id="ucrd-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
+          </div>
+          <div class="field">
+            <label for="ucrd-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
+            <input type="number" id="ucrd-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
+          </div>
+        </div>
+        <button type="submit" id="ucrd-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="ucrd-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="ucrd-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 RD</span>
+          <output class="result__value" id="ucrd-adjusted">—</output>
+        </div>
+      </section>
+    </section>
+    <section class="card">
+      <header class="card__header">
+        <h2>排除法（Rule-out approach）</h2>
+        <p class="card__subtitle">给定混杂与结局的关联及总体分布，判断其能否把观察到的效应解释掉</p>
+      </header>
+
+      <form class="form" id="ruleout-form" novalidate>
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="ruleout-arr">ARR · 表观风险比</label>
+            <input type="number" id="ruleout-arr" name="arr" step="any" min="0" placeholder="例如 1.57" required>
+          </div>
+          <div class="field">
+            <label for="ruleout-rrcd">RR_CD · 混杂与结局的关联</label>
+            <input type="number" id="ruleout-rrcd" name="rr_cd" step="any" min="0" placeholder="例如 2.50" required>
+          </div>
+          <div class="field">
+            <label for="ruleout-pc">P_C · 总体混杂率</label>
+            <input type="number" id="ruleout-pc" name="p_c" step="any" min="0" max="1" placeholder="例如 0.20" required>
+          </div>
+          <div class="field">
+            <label for="ruleout-pe">P_E · 总体暴露率</label>
+            <input type="number" id="ruleout-pe" name="p_e" step="any" min="0" max="1" placeholder="例如 0.30" required>
+          </div>
+        </div>
+        <button type="submit" id="ruleout-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="ruleout-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="ruleout-result" hidden>
+        <div class="result__item">
+          <span class="result__label">是否可行</span>
+          <output class="result__value" id="ruleout-feasible">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">所需联合概率 P_C1</span>
+          <output class="result__value" id="ruleout-pc1">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">所需 OR_EC</span>
+          <output class="result__value" id="ruleout-orec">—</output>
+        </div>
+        <p class="status" id="ruleout-message" role="status" aria-live="polite"></p>
+      </section>
+    </section>
   </main>
 
   <script type="module" src="./js/main.js"></script>
