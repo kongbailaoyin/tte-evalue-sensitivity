@@ -23,7 +23,8 @@
 
         <div class="card__meta">
           <p><strong>参考文献：</strong>VanderWeele TJ, Ding P. Sensitivity Analysis in Observational Research: Introducing the E-Value. Annals of Internal Medicine. 2017;167(4):268-274.</p>
-          <p><strong>公式：</strong>令 RR* = max(HR, 1/HR)（HR&lt;1 时取倒数），E-value = RR* + √(RR* × (RR* − 1))；置信区间的 E-value 取 CI 中最接近 1 的一端（若区间跨 1，则 E-value = 1），该端若 &lt;1 同样取倒数后代入公式。</p>
+          <p><strong>公式：</strong>令 RR<sup>*</sup> = max(HR, <span class="frac"><span class="frac__num">1</span><span class="frac__den">HR</span></span>)（HR &lt; 1 时取倒数），E-value = RR<sup>*</sup> + √<span class="sqrt__body">RR<sup>*</sup> × (RR<sup>*</sup> − 1)</span>。</p>
+          <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则令 RR<sup>*</sup><sub>CI</sub> = max(x, <span class="frac"><span class="frac__num">1</span><span class="frac__den">x</span></span>)，再代入上式。</p>
         </div>
 
         <form class="form" id="evalue-form" novalidate>
@@ -67,10 +68,10 @@
         <div class="card__meta">
           <p><strong>参考文献：</strong>Schneeweiss S. Sensitivity analysis and external adjustment for unmeasured confounders in epidemiologic database studies of therapeutics. Pharmacoepidemiol Drug Saf. 2006;15(5):291-303.（target-adjustment / rule-out approach）另见 Lash TL, Fox MP, Fink AK. Applying Quantitative Bias Analysis to Epidemiologic Data.</p>
           <p><strong>公式：</strong></p>
-          <p class="card__formula">OR_EC = P_C1(1 − P_C − P_E + P_C1) / [(P_C − P_C1)(P_E − P_C1)]</p>
-          <p class="card__formula">ARR = [P_C1(RR_CD − 1) + P_E] / [(P_C − P_C1)(RR_CD − 1) + 1 − P_E] × (1 − P_E)/P_E</p>
-          <p class="card__formula">P_C1 = [R·P_C·k + R(1 − P_E) − P_E] / [k(1 + R)]，k = RR_CD − 1，R = ARR·P_E/(1 − P_E)</p>
-          <p><strong>可行性：</strong>max(0, P_C + P_E − 1) &lt; P_C1 &lt; min(P_C, P_E)</p>
+          <p class="card__formula">OR<sub>EC</sub> = <span class="frac"><span class="frac__num">P<sub>C1</sub>(1 − P<sub>C</sub> − P<sub>E</sub> + P<sub>C1</sub>)</span><span class="frac__den">(P<sub>C</sub> − P<sub>C1</sub>)(P<sub>E</sub> − P<sub>C1</sub>)</span></span></p>
+          <p class="card__formula">ARR = <span class="frac"><span class="frac__num">P<sub>C1</sub>(RR<sub>CD</sub> − 1) + P<sub>E</sub></span><span class="frac__den">(P<sub>C</sub> − P<sub>C1</sub>)(RR<sub>CD</sub> − 1) − P<sub>E</sub> + 1</span></span> × <span class="frac"><span class="frac__num">1 − P<sub>E</sub></span><span class="frac__den">P<sub>E</sub></span></span></p>
+          <p class="card__formula">P<sub>C1</sub> = <span class="frac"><span class="frac__num">R · P<sub>C</sub> · k + R(1 − P<sub>E</sub>) − P<sub>E</sub></span><span class="frac__den">k(1 + R)</span></span>，k = RR<sub>CD</sub> − 1，R = ARR · <span class="frac"><span class="frac__num">P<sub>E</sub></span><span class="frac__den">1 − P<sub>E</sub></span></span></p>
+          <p><strong>可行性：</strong>max(0, P<sub>C</sub> + P<sub>E</sub> − 1) &lt; P<sub>C1</sub> &lt; min(P<sub>C</sub>, P<sub>E</sub>)</p>
         </div>
 
         <form class="form" id="ruleout-form" novalidate>
@@ -80,15 +81,15 @@
               <input type="number" id="ruleout-arr" name="arr" step="any" min="0" placeholder="例如 1.57" required>
             </div>
             <div class="field">
-              <label for="ruleout-rrcd">RR_CD · 混杂与结局的关联</label>
+              <label for="ruleout-rrcd">RR<sub>CD</sub> · 混杂与结局的关联</label>
               <input type="number" id="ruleout-rrcd" name="rr_cd" step="any" min="0" placeholder="例如 2.50" required>
             </div>
             <div class="field">
-              <label for="ruleout-pc">P_C · 总体混杂率</label>
+              <label for="ruleout-pc">P<sub>C</sub> · 总体混杂率</label>
               <input type="number" id="ruleout-pc" name="p_c" step="any" min="0" max="1" placeholder="例如 0.20" required>
             </div>
             <div class="field">
-              <label for="ruleout-pe">P_E · 总体暴露率</label>
+              <label for="ruleout-pe">P<sub>E</sub> · 总体暴露率</label>
               <input type="number" id="ruleout-pe" name="p_e" step="any" min="0" max="1" placeholder="例如 0.30" required>
             </div>
           </div>
@@ -103,11 +104,11 @@
             <output class="result__value" id="ruleout-feasible">—</output>
           </div>
           <div class="result__item">
-            <span class="result__label">所需联合概率 P_C1</span>
+            <span class="result__label">所需联合概率 P<sub>C1</sub></span>
             <output class="result__value" id="ruleout-pc1">—</output>
           </div>
           <div class="result__item">
-            <span class="result__label">所需 OR_EC</span>
+            <span class="result__label">所需 OR<sub>EC</sub></span>
             <output class="result__value" id="ruleout-orec">—</output>
           </div>
           <p class="status" id="ruleout-message" role="status" aria-live="polite"></p>
@@ -123,11 +124,11 @@
         <form class="form" id="ucrr-form" novalidate>
           <div class="fields fields--pair">
             <div class="field">
-              <label for="ucrr-rr">RR_obs · 观测风险比</label>
+              <label for="ucrr-rr">RR<sub>obs</sub> · 观测风险比</label>
               <input type="number" id="ucrr-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
             </div>
             <div class="field">
-              <label for="ucrr-rruy">RR_UY|Z · 混杂与结局的关联</label>
+              <label for="ucrr-rruy">RR<sub>UY|Z</sub> · 混杂与结局的关联</label>
               <input type="number" id="ucrr-rruy" name="rr_uy" step="any" min="0" placeholder="例如 1.50" required>
             </div>
             <div class="field">
@@ -160,7 +161,7 @@
 
         <form class="form" id="muc-form" novalidate>
           <div class="field">
-            <label for="muc-rr">RR_obs · 观测风险比</label>
+            <label for="muc-rr">RR<sub>obs</sub> · 观测风险比</label>
             <input type="number" id="muc-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
           </div>
 
@@ -181,7 +182,7 @@
                 <th scope="col">水平</th>
                 <th scope="col">P(U=u|Z=0)</th>
                 <th scope="col">P(U=u|Z=1)</th>
-                <th scope="col">RR_uu'Y|Z</th>
+                <th scope="col">RR<sub>uu'Y|Z</sub></th>
               </tr>
             </thead>
             <tbody>
@@ -222,44 +223,44 @@
       <section class="card">
         <header class="card__header">
           <h2>RR 校正的概率偏倚分析（Monte Carlo）</h2>
-          <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按所选分布抽样，给出校正后 RR 的中位数与 95% 区间</p>
+          <p class="card__subtitle">对 P(U|Z) 与 RR<sub>UY|Z</sub> 按所选分布抽样，给出校正后 RR 的中位数与 95% 区间</p>
         </header>
 
         <form class="form" id="probsens-form" novalidate>
           <div class="field">
-            <label for="probsens-rr">RR_obs · 观测风险比</label>
+            <label for="probsens-rr">RR<sub>obs</sub> · 观测风险比</label>
             <input type="number" id="probsens-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="probsens-p0min">P(U=1|Z=0) 下限</label>
+              <label for="probsens-p0min"><span class="label__name">P(U=1 | Z=0)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="probsens-p0min" name="p0_min" step="any" min="0" max="1" placeholder="例如 0.10" required>
             </div>
             <div class="field">
-              <label for="probsens-p0max">P(U=1|Z=0) 上限</label>
+              <label for="probsens-p0max"><span class="label__name">P(U=1 | Z=0)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="probsens-p0max" name="p0_max" step="any" min="0" max="1" placeholder="例如 0.30" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="probsens-p1min">P(U=1|Z=1) 下限</label>
+              <label for="probsens-p1min"><span class="label__name">P(U=1 | Z=1)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="probsens-p1min" name="p1_min" step="any" min="0" max="1" placeholder="例如 0.40" required>
             </div>
             <div class="field">
-              <label for="probsens-p1max">P(U=1|Z=1) 上限</label>
+              <label for="probsens-p1max"><span class="label__name">P(U=1 | Z=1)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="probsens-p1max" name="p1_max" step="any" min="0" max="1" placeholder="例如 0.60" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="probsens-rruymin">RR_UY|Z 下限</label>
+              <label for="probsens-rruymin"><span class="label__name">RR<sub>UY|Z</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="probsens-rruymin" name="rruy_min" step="any" min="0" placeholder="例如 1.20" required>
             </div>
             <div class="field">
-              <label for="probsens-rruymax">RR_UY|Z 上限</label>
+              <label for="probsens-rruymax"><span class="label__name">RR<sub>UY|Z</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="probsens-rruymax" name="rruy_max" step="any" min="0" placeholder="例如 1.80" required>
             </div>
           </div>
@@ -270,7 +271,7 @@
               <option value="uniform" selected>uniform · 区间内均匀</option>
               <option value="normal">normal · 正态（截断到合法域）</option>
               <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-              <option value="beta">beta · shape1 / shape2</option>
+              <option value="beta">beta · shape1 与 shape2</option>
               <option value="triangular">triangular · 对称三角（下限/上限）</option>
             </select>
           </div>
@@ -345,19 +346,19 @@
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="expmis-se1">Se_Y1 · 病例中暴露分类灵敏度</label>
+              <label for="expmis-se1">Se<sub>Y1</sub> · 病例中暴露分类灵敏度</label>
               <input type="number" id="expmis-se1" name="se1" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="expmis-sp1">Sp_Y1 · 病例中暴露分类特异度</label>
+              <label for="expmis-sp1">Sp<sub>Y1</sub> · 病例中暴露分类特异度</label>
               <input type="number" id="expmis-sp1" name="sp1" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="expmis-se0">Se_Y0 · 非病例中暴露分类灵敏度</label>
+              <label for="expmis-se0">Se<sub>Y0</sub> · 非病例中暴露分类灵敏度</label>
               <input type="number" id="expmis-se0" name="se0" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="expmis-sp0">Sp_Y0 · 非病例中暴露分类特异度</label>
+              <label for="expmis-sp0">Sp<sub>Y0</sub> · 非病例中暴露分类特异度</label>
               <input type="number" id="expmis-sp0" name="sp0" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
           </div>
@@ -427,19 +428,19 @@
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="outmis-se1">Se_Z1 · 暴露组中结局分类灵敏度</label>
+              <label for="outmis-se1">Se<sub>Z1</sub> · 暴露组中结局分类灵敏度</label>
               <input type="number" id="outmis-se1" name="se_z1" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="outmis-sp1">Sp_Z1 · 暴露组中结局分类特异度</label>
+              <label for="outmis-sp1">Sp<sub>Z1</sub> · 暴露组中结局分类特异度</label>
               <input type="number" id="outmis-sp1" name="sp_z1" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
             <div class="field">
-              <label for="outmis-se0">Se_Z0 · 未暴露组中结局分类灵敏度</label>
+              <label for="outmis-se0">Se<sub>Z0</sub> · 未暴露组中结局分类灵敏度</label>
               <input type="number" id="outmis-se0" name="se_z0" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="outmis-sp0">Sp_Z0 · 未暴露组中结局分类特异度</label>
+              <label for="outmis-sp0">Sp<sub>Z0</sub> · 未暴露组中结局分类特异度</label>
               <input type="number" id="outmis-sp0" name="sp_z0" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
@@ -509,44 +510,44 @@
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pexp-se1min">Se_Y1 下限</label>
+              <label for="pexp-se1min"><span class="label__name">Se<sub>Y1</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pexp-se1min" name="se1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="pexp-se1max">Se_Y1 上限</label>
+              <label for="pexp-se1max"><span class="label__name">Se<sub>Y1</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pexp-se1max" name="se1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pexp-sp1min">Sp_Y1 下限</label>
+              <label for="pexp-sp1min"><span class="label__name">Sp<sub>Y1</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pexp-sp1min" name="sp1_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="pexp-sp1max">Sp_Y1 上限</label>
+              <label for="pexp-sp1max"><span class="label__name">Sp<sub>Y1</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pexp-sp1max" name="sp1_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pexp-se0min">Se_Y0 下限</label>
+              <label for="pexp-se0min"><span class="label__name">Se<sub>Y0</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pexp-se0min" name="se0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="pexp-se0max">Se_Y0 上限</label>
+              <label for="pexp-se0max"><span class="label__name">Se<sub>Y0</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pexp-se0max" name="se0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pexp-sp0min">Sp_Y0 下限</label>
+              <label for="pexp-sp0min"><span class="label__name">Sp<sub>Y0</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pexp-sp0min" name="sp0_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="pexp-sp0max">Sp_Y0 上限</label>
+              <label for="pexp-sp0max"><span class="label__name">Sp<sub>Y0</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pexp-sp0max" name="sp0_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
@@ -557,7 +558,7 @@
               <option value="uniform" selected>uniform · 区间内均匀</option>
               <option value="normal">normal · 正态（截断到合法域）</option>
               <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-              <option value="beta">beta · shape1 / shape2</option>
+              <option value="beta">beta · shape1 与 shape2</option>
               <option value="triangular">triangular · 对称三角（下限/上限）</option>
             </select>
           </div>
@@ -623,44 +624,44 @@
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pout-sez1min">Se_Z1 下限</label>
+              <label for="pout-sez1min"><span class="label__name">Se<sub>Z1</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pout-sez1min" name="se_z1_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
             </div>
             <div class="field">
-              <label for="pout-sez1max">Se_Z1 上限</label>
+              <label for="pout-sez1max"><span class="label__name">Se<sub>Z1</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pout-sez1max" name="se_z1_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pout-spz1min">Sp_Z1 下限</label>
+              <label for="pout-spz1min"><span class="label__name">Sp<sub>Z1</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pout-spz1min" name="sp_z1_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="pout-spz1max">Sp_Z1 上限</label>
+              <label for="pout-spz1max"><span class="label__name">Sp<sub>Z1</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pout-spz1max" name="sp_z1_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pout-sez0min">Se_Z0 下限</label>
+              <label for="pout-sez0min"><span class="label__name">Se<sub>Z0</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pout-sez0min" name="se_z0_min" step="any" min="0" max="1" placeholder="例如 0.80" required>
             </div>
             <div class="field">
-              <label for="pout-sez0max">Se_Z0 上限</label>
+              <label for="pout-sez0max"><span class="label__name">Se<sub>Z0</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pout-sez0max" name="se_z0_max" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="pout-spz0min">Sp_Z0 下限</label>
+              <label for="pout-spz0min"><span class="label__name">Sp<sub>Z0</sub></span> <span class="label__suffix">下限</span></label>
               <input type="number" id="pout-spz0min" name="sp_z0_min" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="pout-spz0max">Sp_Z0 上限</label>
+              <label for="pout-spz0max"><span class="label__name">Sp<sub>Z0</sub></span> <span class="label__suffix">上限</span></label>
               <input type="number" id="pout-spz0max" name="sp_z0_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
             </div>
           </div>
@@ -671,7 +672,7 @@
               <option value="uniform" selected>uniform · 区间内均匀</option>
               <option value="normal">normal · 正态（截断到合法域）</option>
               <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-              <option value="beta">beta · shape1 / shape2</option>
+              <option value="beta">beta · shape1 与 shape2</option>
               <option value="triangular">triangular · 对称三角（下限/上限）</option>
             </select>
           </div>
@@ -718,7 +719,7 @@
       <section class="card">
         <header class="card__header">
           <h2>选择偏倚 OR 校正</h2>
-          <p class="card__subtitle">按病例与对照的选择概率校正观测 OR：<code>OR_adj = OR × (S01 × S10) / (S00 × S11)</code></p>
+          <p class="card__subtitle">按病例与对照的选择概率校正观测 OR：OR<sub>adj</sub> = OR × <span class="frac"><span class="frac__num">S<sub>01</sub> × S<sub>10</sub></span><span class="frac__den">S<sub>00</sub> × S<sub>11</sub></span></span></p>
         </header>
 
         <form class="form" id="bias-form" novalidate>
@@ -728,19 +729,19 @@
           </div>
           <div class="fields fields--pair">
             <div class="field">
-              <label for="bias-s11">S11 · P(入选 | 病例)</label>
+              <label for="bias-s11">S<sub>11</sub> · P(入选 | 病例)</label>
               <input type="number" id="bias-s11" name="s11" step="any" min="0" max="1" placeholder="例如 0.90" required>
             </div>
             <div class="field">
-              <label for="bias-s10">S10 · P(未入选 | 病例)</label>
+              <label for="bias-s10">S<sub>10</sub> · P(未入选 | 病例)</label>
               <input type="number" id="bias-s10" name="s10" step="any" min="0" max="1" placeholder="例如 0.10" required>
             </div>
             <div class="field">
-              <label for="bias-s01">S01 · P(入选 | 对照)</label>
+              <label for="bias-s01">S<sub>01</sub> · P(入选 | 对照)</label>
               <input type="number" id="bias-s01" name="s01" step="any" min="0" max="1" placeholder="例如 0.80" required>
             </div>
             <div class="field">
-              <label for="bias-s00">S00 · P(未入选 | 对照)</label>
+              <label for="bias-s00">S<sub>00</sub> · P(未入选 | 对照)</label>
               <input type="number" id="bias-s00" name="s00" step="any" min="0" max="1" placeholder="例如 0.20" required>
             </div>
           </div>
@@ -771,44 +772,44 @@
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="psel-s11min">S11 · P(入选 | 病例) 下限</label>
+              <label for="psel-s11min"><span class="label__name">S<sub>11</sub> · P(入选 | 病例)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="psel-s11min" name="s11_min" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
             <div class="field">
-              <label for="psel-s11max">S11 · P(入选 | 病例) 上限</label>
+              <label for="psel-s11max"><span class="label__name">S<sub>11</sub> · P(入选 | 病例)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="psel-s11max" name="s11_max" step="any" min="0" max="1" placeholder="例如 0.95" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="psel-s10min">S10 · P(未入选 | 病例) 下限</label>
+              <label for="psel-s10min"><span class="label__name">S<sub>10</sub> · P(未入选 | 病例)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="psel-s10min" name="s10_min" step="any" min="0" max="1" placeholder="例如 0.05" required>
             </div>
             <div class="field">
-              <label for="psel-s10max">S10 · P(未入选 | 病例) 上限</label>
+              <label for="psel-s10max"><span class="label__name">S<sub>10</sub> · P(未入选 | 病例)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="psel-s10max" name="s10_max" step="any" min="0" max="1" placeholder="例如 0.15" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="psel-s01min">S01 · P(入选 | 对照) 下限</label>
+              <label for="psel-s01min"><span class="label__name">S<sub>01</sub> · P(入选 | 对照)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="psel-s01min" name="s01_min" step="any" min="0" max="1" placeholder="例如 0.75" required>
             </div>
             <div class="field">
-              <label for="psel-s01max">S01 · P(入选 | 对照) 上限</label>
+              <label for="psel-s01max"><span class="label__name">S<sub>01</sub> · P(入选 | 对照)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="psel-s01max" name="s01_max" step="any" min="0" max="1" placeholder="例如 0.85" required>
             </div>
           </div>
 
           <div class="fields fields--pair">
             <div class="field">
-              <label for="psel-s00min">S00 · P(未入选 | 对照) 下限</label>
+              <label for="psel-s00min"><span class="label__name">S<sub>00</sub> · P(未入选 | 对照)</span> <span class="label__suffix">下限</span></label>
               <input type="number" id="psel-s00min" name="s00_min" step="any" min="0" max="1" placeholder="例如 0.15" required>
             </div>
             <div class="field">
-              <label for="psel-s00max">S00 · P(未入选 | 对照) 上限</label>
+              <label for="psel-s00max"><span class="label__name">S<sub>00</sub> · P(未入选 | 对照)</span> <span class="label__suffix">上限</span></label>
               <input type="number" id="psel-s00max" name="s00_max" step="any" min="0" max="1" placeholder="例如 0.25" required>
             </div>
           </div>
@@ -819,7 +820,7 @@
               <option value="uniform" selected>uniform · 区间内均匀</option>
               <option value="normal">normal · 正态（截断到合法域）</option>
               <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
-              <option value="beta">beta · shape1 / shape2</option>
+              <option value="beta">beta · shape1 与 shape2</option>
               <option value="triangular">triangular · 对称三角（下限/上限）</option>
             </select>
           </div>

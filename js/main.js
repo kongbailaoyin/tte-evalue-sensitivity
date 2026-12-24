@@ -899,11 +899,12 @@ function syncDistLabels(form) {
     if (!input || !/_(min|max)$/.test(input.name)) {
       return;
     }
-    if (!label.dataset.base) {
-      label.dataset.base = label.textContent.replace(/\s*(下限|上限)$/, '').trim();
+    // 只改后缀 span，保留参数名里的上下标排版
+    const suffixElement = label.querySelector('.label__suffix');
+    if (!suffixElement) {
+      return;
     }
-    const suffix = input.name.endsWith('_max') ? second : first;
-    label.textContent = `${label.dataset.base} ${suffix}`;
+    suffixElement.textContent = input.name.endsWith('_max') ? second : first;
   });
 }
 

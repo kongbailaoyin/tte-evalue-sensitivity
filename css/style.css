@@ -157,10 +157,38 @@ body {
 }
 
 .card__formula {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 2.2;
   color: var(--text);
   word-break: break-word;
+}
+
+/* 上下分式：分子在上、分母在下，中间一条水平分数线 */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 2px;
+  font-size: 0.95em;
+  line-height: 1.25;
+}
+
+.frac__num {
+  padding: 0 4px 1px;
+  white-space: nowrap;
+}
+
+.frac__den {
+  padding: 1px 4px 0;
+  border-top: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+/* 根号：被开方数上方补一条横线 */
+.sqrt__body {
+  padding: 1px 2px 0;
+  border-top: 1px solid currentColor;
 }
 
 .form {
