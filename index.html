@@ -24,9 +24,9 @@
         <div class="card__meta">
           <p><strong>参考文献：</strong>VanderWeele TJ, Ding P. Sensitivity Analysis in Observational Research: Introducing the E-Value. Annals of Internal Medicine. 2017;167(4):268-274.</p>
           <p><strong>通用公式：</strong>令 RR<sup>*</sup> = max(RR, <span class="frac"><span class="frac__num">1</span><span class="frac__den">RR</span></span>)，E-value = RR<sup>*</sup> + √<span class="sqrt__body">RR<sup>*</sup> × (RR<sup>*</sup> − 1)</span>。</p>
-          <p><strong>换算到 RR 尺度：</strong>RR 直接取原值 x；OR 罕见结局取 x，常见结局取 √<span class="sqrt__body">x</span>；HR 罕见结局取 x，常见结局取 <span class="frac"><span class="frac__num">1 − 0.5<sup>√x</sup></span><span class="frac__den">1 − 0.5<sup>√(x<sup>−1</sup>)</sup></span></span>（x<sup>−1</sup> 表示 x 的倒数；结果小于 1 时取倒数归一化到不小于 1）。</p>
+          <p><strong>换算到 RR 尺度：</strong>RR 直接取原值 x；OR 罕见结局取 x，常见结局取 √<span class="sqrt__body">x</span>；HR 只覆盖罕见结局（&lt;15%），直接取 x；换算结果小于 1 时先取倒数归一化到不小于 1。</p>
           <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则把 x 按上面的规则换算到 RR 尺度后代入通用公式。</p>
-          <p><strong>范围说明：</strong>本卡片仅覆盖 HR、RR、OR 三种效应指标，不包含 RD 与连续结局 SMD 的 E-value。</p>
+          <p><strong>范围说明：</strong>本卡片覆盖 HR、RR、OR 三种效应指标；HR 只按罕见结局（&lt;15%）直接代入，不计算 HR 常见结局（≥15%）的 E-value，也不包含 RD 与 SMD 的 E-value。</p>
         </div>
 
         <form class="form" id="evalue-form" novalidate>
@@ -43,8 +43,9 @@
               <label for="evalue-rare">结局发生率</label>
               <select id="evalue-rare" name="rare">
                 <option value="rare">罕见（&lt;15%）</option>
-                <option value="common">常见（≥15%）</option>
+                <option value="common">常见（15%–85%）</option>
               </select>
+              <p class="field__static" id="evalue-rare-static" hidden>按罕见结局（&lt;15%）直接代入</p>
             </div>
             <div class="field">
               <label for="evalue-est" id="evalue-est-label">HR（风险比）</label>

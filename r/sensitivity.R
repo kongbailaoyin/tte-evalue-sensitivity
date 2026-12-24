@@ -4,7 +4,8 @@
 # Base R only: webR does not need to install any package.
 
 # 通用入口：把 HR / RR / OR 换算到 RR 尺度后计算 E-value
-# rare 只影响 HR 与 OR：罕见结局近似 RR ≈ 效应量，常见结局需要换算
+# rare 只影响 OR：罕见结局近似 RR ≈ OR，常见结局取 sqrt(OR)
+# HR 只覆盖罕见结局（<15%），等价于 RR ≈ HR，忽略 rare
 evalue_from_effect <- function(effect_type, est, ci_low, ci_up, rare = TRUE) {
   validate_effect_input(effect_type, est, ci_low, ci_up, rare)
 
@@ -27,27 +28,12 @@ evalue_from_hr <- function(hr, ci_lower, ci_upper) {
 }
 
 # 把效应量换算到 RR 尺度
+# HR 与 RR 直接取原值；OR 仅常见结局取平方根（罕见结局直接取原值）
 effect_to_rr <- function(effect_type, value, rare) {
-  if (effect_type == "RR") {
-    return(value)
+  if (effect_type == "OR" && !rare) {
+    return(sqrt(value))
   }
-  if (effect_type == "OR") {
-    return(if (rare) value else sqrt(value))
-  }
-
-  # HR：罕见结局 HR 近似等于 RR；常见结局用 VanderWeele & Ding 的近似式
-  if (rare) {
-    return(value)
-  }
-  rr <- (1 - 0.5^sqrt(value)) / (1 - 0.5^sqrt(1 / value))
-  if (!is.finite(rr) || rr <= 0) {
-    stop("常见结局下 HR 超出该近似公式的适用范围")
-  }
-  # 近似式的结果可能小于 1，统一归一化到不小于 1
-  if (rr < 1) {
-    rr <- 1 / rr
-  }
-  rr
+  value
 }
 
 # E = RR + sqrt(RR * (RR - 1))，对 RR < 1 取倒数后计算
