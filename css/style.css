@@ -153,6 +153,11 @@ body {
   color: var(--error);
 }
 
+/* warn：部分结果无法给出（如校正后 B/C 为 0），结果区仍保留可用的计数 */
+.status[data-kind="warn"] {
+  color: var(--error);
+}
+
 .result {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

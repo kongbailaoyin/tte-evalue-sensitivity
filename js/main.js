@@ -116,9 +116,31 @@ const mucAdjustedElement = document.getElementById('muc-adjusted');
 
 let ready = false;
 
+// 每张卡片的状态区与结果区一一对应：状态变为错误时清空旧结果，避免误读
+const RESULT_BY_STATUS = new Map([
+  [statusElement, resultElement],
+  [biasStatusElement, biasResultElement],
+  [expmisStatusElement, expmisResultElement],
+  [outmisStatusElement, outmisResultElement],
+  [ucrrStatusElement, ucrrResultElement],
+  [ucrdStatusElement, ucrdResultElement],
+  [ruleoutStatusElement, ruleoutResultElement],
+  [probsensStatusElement, probsensResultElement],
+  [pselStatusElement, pselResultElement],
+  [pexpStatusElement, pexpResultElement],
+  [poutStatusElement, poutResultElement],
+  [mucStatusElement, mucResultElement],
+]);
+
 function setStatus(element, text, kind = 'info') {
   element.textContent = text;
   element.dataset.kind = kind;
+  if (kind === 'error') {
+    const resultElement = RESULT_BY_STATUS.get(element);
+    if (resultElement) {
+      resultElement.hidden = true;
+    }
+  }
 }
 
 initWebR()
@@ -297,7 +319,8 @@ expmisForm.addEventListener('submit', async (event) => {
     setStatus(
       expmisStatusElement,
       orReady ? '计算完成' : '校正后 B 或 C 为 0，OR 无法计算',
-      orReady ? 'ok' : 'error',
+      // warn：保留已算出的校正计数，OR 位置显示 —，不算旧结果
+      orReady ? 'ok' : 'warn',
     );
   } catch (error) {
     expmisResultElement.hidden = true;
@@ -353,7 +376,8 @@ outmisForm.addEventListener('submit', async (event) => {
     setStatus(
       outmisStatusElement,
       orReady ? '计算完成' : '校正后 B 或 C 为 0，OR 无法计算',
-      orReady ? 'ok' : 'error',
+      // warn：保留已算出的校正计数，OR 位置显示 —，不算旧结果
+      orReady ? 'ok' : 'warn',
     );
   } catch (error) {
     outmisResultElement.hidden = true;
