@@ -371,6 +371,80 @@
         <p class="status" id="ruleout-message" role="status" aria-live="polite"></p>
       </section>
     </section>
+    <section class="card">
+      <header class="card__header">
+        <h2>RR 校正的概率偏倚分析（Monte Carlo）</h2>
+        <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按区间均匀抽样，给出校正后 RR 的中位数与 95% 区间</p>
+      </header>
+
+      <form class="form" id="probsens-form" novalidate>
+        <div class="field">
+          <label for="probsens-rr">RR_obs · 观测风险比</label>
+          <input type="number" id="probsens-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="probsens-p0min">P(U=1|Z=0) 下限</label>
+            <input type="number" id="probsens-p0min" name="p0_min" step="any" min="0" max="1" placeholder="例如 0.10" required>
+          </div>
+          <div class="field">
+            <label for="probsens-p0max">P(U=1|Z=0) 上限</label>
+            <input type="number" id="probsens-p0max" name="p0_max" step="any" min="0" max="1" placeholder="例如 0.30" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="probsens-p1min">P(U=1|Z=1) 下限</label>
+            <input type="number" id="probsens-p1min" name="p1_min" step="any" min="0" max="1" placeholder="例如 0.40" required>
+          </div>
+          <div class="field">
+            <label for="probsens-p1max">P(U=1|Z=1) 上限</label>
+            <input type="number" id="probsens-p1max" name="p1_max" step="any" min="0" max="1" placeholder="例如 0.60" required>
+          </div>
+        </div>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="probsens-rruymin">RR_UY|Z 下限</label>
+            <input type="number" id="probsens-rruymin" name="rruy_min" step="any" min="0" placeholder="例如 1.20" required>
+          </div>
+          <div class="field">
+            <label for="probsens-rruymax">RR_UY|Z 上限</label>
+            <input type="number" id="probsens-rruymax" name="rruy_max" step="any" min="0" placeholder="例如 1.80" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="probsens-reps">模拟次数（1–10000）</label>
+          <input type="number" id="probsens-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
+        </div>
+
+        <button type="submit" id="probsens-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="probsens-status" role="status" aria-live="polite"></p>
+
+      <section class="result" id="probsens-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 RR 中位数</span>
+          <output class="result__value" id="probsens-median">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">2.5% 分位</span>
+          <output class="result__value" id="probsens-lower">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">97.5% 分位</span>
+          <output class="result__value" id="probsens-upper">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">有效模拟次数</span>
+          <output class="result__value" id="probsens-valid">—</output>
+        </div>
+      </section>
+    </section>
   </main>
 
   <script type="module" src="./js/main.js"></script>

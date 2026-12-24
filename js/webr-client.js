@@ -142,3 +142,27 @@ export async function ruleOutOrEc(arr, rrCd, pC, pE) {
     message,
   };
 }
+
+export async function probsensConfRr(rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps) {
+  const webR = await initWebR();
+  const args = [rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps]
+    .map(toRNumber)
+    .join(', ');
+  // 顺序固定为 中位数 / 2.5% 分位 / 97.5% 分位 / 有效模拟次数
+  const values = await webR.evalRRaw(`probsens_conf_rr(${args})`, 'number[]');
+
+  if (values.length !== 4) {
+    throw new Error('R 返回的结果长度不是 4');
+  }
+
+  const [median, lower, upper, validReps] = values;
+  if (!Number.isFinite(validReps)) {
+    throw new Error('R 返回的有效模拟次数不是有效数值');
+  }
+  return {
+    median: Number.isFinite(median) ? median : null,
+    lower: Number.isFinite(lower) ? lower : null,
+    upper: Number.isFinite(upper) ? upper : null,
+    validReps: Math.round(validReps),
+  };
+}

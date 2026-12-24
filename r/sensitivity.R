@@ -217,3 +217,52 @@ rule_out_or_ec <- function(arr, rr_cd, p_c, p_e) {
   list(pc1 = pc1, or_ec = or_ec, feasible = TRUE,
        message = "可行：该 RR_CD 与 OR_EC 组合恰好把观察到的 ARR 解释到 1")
 }
+
+# 未测量混杂 RR 校正的概率偏倚分析（Monte Carlo）
+# 三个参数在给定区间内均匀抽样，逐次调用 unmeasured_confounding_rr() 计算
+# 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
+probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
+                             rruy_min, rruy_max, reps = 1000) {
+  values <- c(rr_obs, p0_min, p0_max, p1_min, p1_max, rruy_min, rruy_max, reps)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("all inputs must be finite numbers")
+  }
+  if (rr_obs <= 0) {
+    stop("rr_obs must be positive")
+  }
+  if (p0_min < 0 || p0_max > 1 || p0_min > p0_max) {
+    stop("P(U|Z=0) range must satisfy 0 <= min <= max <= 1")
+  }
+  if (p1_min < 0 || p1_max > 1 || p1_min > p1_max) {
+    stop("P(U|Z=1) range must satisfy 0 <= min <= max <= 1")
+  }
+  if (rruy_min <= 0 || rruy_min > rruy_max) {
+    stop("RR_UY range must satisfy 0 < min <= max")
+  }
+  if (reps < 1 || reps > 10000) {
+    stop("reps must be between 1 and 10000")
+  }
+  reps <- as.integer(reps)
+
+  # 固定种子，保证同一组输入的结果可复现
+  set.seed(20240101)
+  p0 <- runif(reps, p0_min, p0_max)
+  p1 <- runif(reps, p1_min, p1_max)
+  rruy <- runif(reps, rruy_min, rruy_max)
+
+  # 单次抽样失败只产生一个 NA，不中断整批
+  draws <- vapply(seq_len(reps), function(i) {
+    tryCatch(
+      unmeasured_confounding_rr(rr_obs, p0[i], p1[i], rruy[i]),
+      error = function(e) NA_real_
+    )
+  }, numeric(1))
+
+  valid <- draws[is.finite(draws)]
+  if (length(valid) == 0) {
+    return(c(NA_real_, NA_real_, NA_real_, 0))
+  }
+
+  stats <- quantile(valid, probs = c(0.5, 0.025, 0.975), names = FALSE)
+  c(stats, length(valid))
+}

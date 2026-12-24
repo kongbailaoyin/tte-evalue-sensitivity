@@ -7,6 +7,7 @@ import {
   unmeasuredConfoundingRr,
   unmeasuredConfoundingRd,
   ruleOutOrEc,
+  probsensConfRr,
 } from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
@@ -67,6 +68,15 @@ const ruleoutPc1Element = document.getElementById('ruleout-pc1');
 const ruleoutOrecElement = document.getElementById('ruleout-orec');
 const ruleoutMessageElement = document.getElementById('ruleout-message');
 
+const probsensForm = document.getElementById('probsens-form');
+const probsensSubmitButton = document.getElementById('probsens-submit');
+const probsensStatusElement = document.getElementById('probsens-status');
+const probsensResultElement = document.getElementById('probsens-result');
+const probsensMedianElement = document.getElementById('probsens-median');
+const probsensLowerElement = document.getElementById('probsens-lower');
+const probsensUpperElement = document.getElementById('probsens-upper');
+const probsensValidElement = document.getElementById('probsens-valid');
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -84,6 +94,7 @@ initWebR()
     ucrrSubmitButton.disabled = false;
     ucrdSubmitButton.disabled = false;
     ruleoutSubmitButton.disabled = false;
+    probsensSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
@@ -95,6 +106,7 @@ initWebR()
     setStatus(ucrrStatusElement, message, 'error');
     setStatus(ucrdStatusElement, message, 'error');
     setStatus(ruleoutStatusElement, message, 'error');
+    setStatus(probsensStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -445,6 +457,72 @@ ruleoutForm.addEventListener('submit', async (event) => {
     setStatus(ruleoutStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     ruleoutSubmitButton.disabled = false;
+  }
+});
+
+probsensForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(probsensForm);
+  const names = [
+    'rr_obs', 'p0_min', 'p0_max', 'p1_min', 'p1_max', 'rruy_min', 'rruy_max', 'reps',
+  ];
+  const raw = names.map((name) => String(data.get(name) ?? '').trim());
+
+  if (raw.some((text) => text === '')) {
+    setStatus(probsensStatusElement, '请填写完整的八个数字', 'error');
+    return;
+  }
+
+  const [rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps] = raw.map(Number);
+  if (![rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps].every(Number.isFinite)) {
+    setStatus(probsensStatusElement, '八个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (!(rrObs > 0)) {
+    setStatus(probsensStatusElement, 'RR_obs 必须是正数', 'error');
+    return;
+  }
+  if (!(p0Min >= 0 && p0Max <= 1 && p0Min <= p0Max)) {
+    setStatus(probsensStatusElement, 'P(U=1|Z=0) 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!(p1Min >= 0 && p1Max <= 1 && p1Min <= p1Max)) {
+    setStatus(probsensStatusElement, 'P(U=1|Z=1) 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
+    return;
+  }
+  if (!(rruyMin > 0 && rruyMin <= rruyMax)) {
+    setStatus(probsensStatusElement, 'RR_UY|Z 的区间必须满足 0 < 下限 ≤ 上限', 'error');
+    return;
+  }
+  if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
+    setStatus(probsensStatusElement, '模拟次数必须是 1 到 10000 之间的整数', 'error');
+    return;
+  }
+
+  probsensSubmitButton.disabled = true;
+  setStatus(probsensStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await probsensConfRr(rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps);
+    probsensMedianElement.textContent = result.median === null ? '—' : format(result.median);
+    probsensLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
+    probsensUpperElement.textContent = result.upper === null ? '—' : format(result.upper);
+    probsensValidElement.textContent = String(result.validReps);
+    probsensResultElement.hidden = false;
+    if (result.validReps === 0) {
+      setStatus(probsensStatusElement, '所有抽样均无效，无法给出分位数', 'error');
+    } else {
+      setStatus(probsensStatusElement, `计算完成（有效 ${result.validReps} 次）`, 'ok');
+    }
+  } catch (error) {
+    probsensResultElement.hidden = true;
+    setStatus(probsensStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    probsensSubmitButton.disabled = false;
   }
 });
 
