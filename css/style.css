@@ -188,6 +188,52 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.table thead th,
+.table tbody th {
+  background: var(--field-bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.table input {
+  width: 100%;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.table input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 111, 235, 0.15);
+}
+
+.table--result td {
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 480px) {
   .card {
     padding: 22px 20px 24px;

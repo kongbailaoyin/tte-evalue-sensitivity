@@ -75,3 +75,55 @@ selection_bias_or <- function(orr, s11, s10, s01, s00) {
 
   orr * (s01 * s10) / (s00 * s11)
 }
+
+# 暴露误分类校正
+# a/b 为病例中暴露/未暴露，c/d 为非病例中暴露/未暴露
+# se1/sp1 为病例中暴露分类的灵敏度/特异度，se0/sp0 为非病例中
+misclass_exposure <- function(a, b, c, d, se1, se0, sp1, sp0) {
+  validate_misclass_input(c(a, b, c, d), c(se1, se0, sp1, sp0))
+
+  A <- (a - (a + b) * (1 - sp1)) / (se1 + sp1 - 1)
+  B <- a + b - A
+  C <- (c - (c + d) * (1 - sp0)) / (se0 + sp0 - 1)
+  D <- c + d - C
+
+  list(a = A, b = B, c = C, d = D, or = (A * D) / (B * C))
+}
+
+# 结局误分类校正
+# a/c 为暴露组中病例/非病例，b/d 为未暴露组中病例/非病例
+# se_z1/sp_z1 为暴露组中结局分类的灵敏度/特异度，se_z0/sp_z0 为未暴露组中
+misclass_outcome <- function(a, b, c, d, se_z1, se_z0, sp_z1, sp_z0) {
+  validate_misclass_input(c(a, b, c, d), c(se_z1, se_z0, sp_z1, sp_z0))
+
+  A <- (a - (a + c) * (1 - sp_z1)) / (se_z1 + sp_z1 - 1)
+  B <- (b - (b + d) * (1 - sp_z0)) / (se_z0 + sp_z0 - 1)
+  C <- a + c - A
+  D <- b + d - B
+
+  list(a = A, b = B, c = C, d = D, or = (A * D) / (B * C))
+}
+
+# 两张误分类表共用的校验：计数非负、灵敏度/特异度在 (0,1) 且每层 Se + Sp > 1
+# sesp 的顺序固定为 c(se1, se0, sp1, sp0)
+validate_misclass_input <- function(counts, sesp) {
+  if (!is.numeric(counts) || anyNA(counts) || any(!is.finite(counts))) {
+    stop("cell counts must be finite numbers")
+  }
+  if (any(counts < 0)) {
+    stop("cell counts must not be negative")
+  }
+  if (!is.numeric(sesp) || anyNA(sesp) || any(!is.finite(sesp))) {
+    stop("sensitivity and specificity must be finite numbers")
+  }
+  if (any(sesp <= 0 | sesp >= 1)) {
+    stop("sensitivity and specificity must lie strictly between 0 and 1")
+  }
+
+  se <- sesp[1:2]
+  sp <- sesp[3:4]
+  if (any(se + sp <= 1)) {
+    stop("sensitivity plus specificity must be greater than 1 in each stratum")
+  }
+  invisible(TRUE)
+}

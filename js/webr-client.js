@@ -65,3 +65,31 @@ export async function selectionBiasOr(orr, s11, s10, s01, s00) {
   }
   return orAdjusted;
 }
+
+export async function misclassExposure(a, b, c, d, se1, se0, sp1, sp0) {
+  return evalMisclass('misclass_exposure', [a, b, c, d, se1, se0, sp1, sp0]);
+}
+
+export async function misclassOutcome(a, b, c, d, seZ1, seZ0, spZ1, spZ0) {
+  return evalMisclass('misclass_outcome', [a, b, c, d, seZ1, seZ0, spZ1, spZ0]);
+}
+
+async function evalMisclass(functionName, values) {
+  const webR = await initWebR();
+  const args = values.map(toRNumber).join(', ');
+  // 按名字取子集，顺序固定为 a/b/c/d/or，一次取回长度 5 的数值数组
+  const cells = await webR.evalRRaw(
+    `unlist(${functionName}(${args})[c("a", "b", "c", "d", "or")])`,
+    'number[]',
+  );
+
+  if (cells.length !== 5) {
+    throw new Error('R 返回的结果长度不是 5');
+  }
+
+  const [cellA, cellB, cellC, cellD, orAdjusted] = cells;
+  if (![cellA, cellB, cellC, cellD].every(Number.isFinite)) {
+    throw new Error('R 返回的校正计数不是有效数值');
+  }
+  return { a: cellA, b: cellB, c: cellC, d: cellD, or: orAdjusted };
+}

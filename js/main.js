@@ -1,4 +1,10 @@
-import { initWebR, evalueFromHr, selectionBiasOr } from './webr-client.js';
+import {
+  initWebR,
+  evalueFromHr,
+  selectionBiasOr,
+  misclassExposure,
+  misclassOutcome,
+} from './webr-client.js';
 
 const form = document.getElementById('evalue-form');
 const submitButton = document.getElementById('submit-btn');
@@ -13,6 +19,30 @@ const biasStatusElement = document.getElementById('bias-status');
 const biasResultElement = document.getElementById('bias-result');
 const biasOrAdjustedElement = document.getElementById('bias-or-adjusted');
 
+const expmisForm = document.getElementById('expmis-form');
+const expmisSubmitButton = document.getElementById('expmis-submit');
+const expmisStatusElement = document.getElementById('expmis-status');
+const expmisResultElement = document.getElementById('expmis-result');
+const expmisOrElement = document.getElementById('expmis-or');
+const expmisCells = {
+  a: document.getElementById('expmis-out-a'),
+  b: document.getElementById('expmis-out-b'),
+  c: document.getElementById('expmis-out-c'),
+  d: document.getElementById('expmis-out-d'),
+};
+
+const outmisForm = document.getElementById('outmis-form');
+const outmisSubmitButton = document.getElementById('outmis-submit');
+const outmisStatusElement = document.getElementById('outmis-status');
+const outmisResultElement = document.getElementById('outmis-result');
+const outmisOrElement = document.getElementById('outmis-or');
+const outmisCells = {
+  a: document.getElementById('outmis-out-a'),
+  b: document.getElementById('outmis-out-b'),
+  c: document.getElementById('outmis-out-c'),
+  d: document.getElementById('outmis-out-d'),
+};
+
 let ready = false;
 
 function setStatus(element, text, kind = 'info') {
@@ -25,12 +55,16 @@ initWebR()
     ready = true;
     submitButton.disabled = false;
     biasSubmitButton.disabled = false;
+    expmisSubmitButton.disabled = false;
+    outmisSubmitButton.disabled = false;
     setStatus(statusElement, 'R 环境已就绪', 'ok');
   })
   .catch((error) => {
     const message = `R 环境加载失败：${error.message}`;
     setStatus(statusElement, message, 'error');
     setStatus(biasStatusElement, message, 'error');
+    setStatus(expmisStatusElement, message, 'error');
+    setStatus(outmisStatusElement, message, 'error');
   });
 
 form.addEventListener('submit', async (event) => {
@@ -129,6 +163,125 @@ biasForm.addEventListener('submit', async (event) => {
     biasSubmitButton.disabled = false;
   }
 });
+
+expmisForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(expmisForm);
+  const raw = ['a', 'b', 'c', 'd', 'se1', 'sp1', 'se0', 'sp0'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(expmisStatusElement, '请填写完整的八个数字', 'error');
+    return;
+  }
+
+  const [a, b, c, d, se1, sp1, se0, sp0] = raw.map(Number);
+  if (![a, b, c, d, se1, sp1, se0, sp0].every(Number.isFinite)) {
+    setStatus(expmisStatusElement, '八个输入都必须是有效数字', 'error');
+    return;
+  }
+  if ([a, b, c, d].some((count) => count < 0)) {
+    setStatus(expmisStatusElement, '四个计数不能为负', 'error');
+    return;
+  }
+  if ([se1, sp1, se0, sp0].some((value) => value <= 0 || value >= 1)) {
+    setStatus(expmisStatusElement, '灵敏度与特异度必须落在 0 与 1 之间（不含端点）', 'error');
+    return;
+  }
+  if (se1 + sp1 <= 1 || se0 + sp0 <= 1) {
+    setStatus(expmisStatusElement, '每一层的灵敏度 + 特异度必须大于 1', 'error');
+    return;
+  }
+
+  expmisSubmitButton.disabled = true;
+  setStatus(expmisStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await misclassExposure(a, b, c, d, se1, se0, sp1, sp0);
+    const orReady = Number.isFinite(result.or);
+    fillCountTable(expmisCells, result);
+    expmisOrElement.textContent = orReady ? format(result.or) : '—';
+    expmisResultElement.hidden = false;
+    setStatus(
+      expmisStatusElement,
+      orReady ? '计算完成' : '校正后 B 或 C 为 0，OR 无法计算',
+      orReady ? 'ok' : 'error',
+    );
+  } catch (error) {
+    expmisResultElement.hidden = true;
+    setStatus(expmisStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    expmisSubmitButton.disabled = false;
+  }
+});
+
+outmisForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(outmisForm);
+  const raw = ['a', 'b', 'c', 'd', 'se_z1', 'sp_z1', 'se_z0', 'sp_z0'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(outmisStatusElement, '请填写完整的八个数字', 'error');
+    return;
+  }
+
+  const [a, b, c, d, seZ1, spZ1, seZ0, spZ0] = raw.map(Number);
+  if (![a, b, c, d, seZ1, spZ1, seZ0, spZ0].every(Number.isFinite)) {
+    setStatus(outmisStatusElement, '八个输入都必须是有效数字', 'error');
+    return;
+  }
+  if ([a, b, c, d].some((count) => count < 0)) {
+    setStatus(outmisStatusElement, '四个计数不能为负', 'error');
+    return;
+  }
+  if ([seZ1, spZ1, seZ0, spZ0].some((value) => value <= 0 || value >= 1)) {
+    setStatus(outmisStatusElement, '灵敏度与特异度必须落在 0 与 1 之间（不含端点）', 'error');
+    return;
+  }
+  if (seZ1 + spZ1 <= 1 || seZ0 + spZ0 <= 1) {
+    setStatus(outmisStatusElement, '每一层的灵敏度 + 特异度必须大于 1', 'error');
+    return;
+  }
+
+  outmisSubmitButton.disabled = true;
+  setStatus(outmisStatusElement, '计算中…', 'info');
+
+  try {
+    const result = await misclassOutcome(a, b, c, d, seZ1, seZ0, spZ1, spZ0);
+    const orReady = Number.isFinite(result.or);
+    fillCountTable(outmisCells, result);
+    outmisOrElement.textContent = orReady ? format(result.or) : '—';
+    outmisResultElement.hidden = false;
+    setStatus(
+      outmisStatusElement,
+      orReady ? '计算完成' : '校正后 B 或 C 为 0，OR 无法计算',
+      orReady ? 'ok' : 'error',
+    );
+  } catch (error) {
+    outmisResultElement.hidden = true;
+    setStatus(outmisStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    outmisSubmitButton.disabled = false;
+  }
+});
+
+function fillCountTable(cells, counts) {
+  cells.a.textContent = format(counts.a);
+  cells.b.textContent = format(counts.b);
+  cells.c.textContent = format(counts.c);
+  cells.d.textContent = format(counts.d);
+}
 
 function format(value) {
   return value.toFixed(3);

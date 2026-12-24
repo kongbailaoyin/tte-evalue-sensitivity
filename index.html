@@ -87,6 +87,169 @@
         </div>
       </section>
     </section>
+    <section class="card">
+      <header class="card__header">
+        <h2>暴露误分类校正</h2>
+        <p class="card__subtitle">按暴露分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
+      </header>
+
+      <form class="form" id="expmis-form" novalidate>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">暴露</th>
+              <th scope="col">未暴露</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">病例</th>
+              <td><input type="number" id="expmis-a" name="a" step="any" min="0" placeholder="a" required></td>
+              <td><input type="number" id="expmis-b" name="b" step="any" min="0" placeholder="b" required></td>
+            </tr>
+            <tr>
+              <th scope="row">非病例</th>
+              <td><input type="number" id="expmis-c" name="c" step="any" min="0" placeholder="c" required></td>
+              <td><input type="number" id="expmis-d" name="d" step="any" min="0" placeholder="d" required></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="expmis-se1">Se_Y1 · 病例中暴露分类灵敏度</label>
+            <input type="number" id="expmis-se1" name="se1" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="expmis-sp1">Sp_Y1 · 病例中暴露分类特异度</label>
+            <input type="number" id="expmis-sp1" name="sp1" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="expmis-se0">Se_Y0 · 非病例中暴露分类灵敏度</label>
+            <input type="number" id="expmis-se0" name="se0" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="expmis-sp0">Sp_Y0 · 非病例中暴露分类特异度</label>
+            <input type="number" id="expmis-sp0" name="sp0" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+        </div>
+        <button type="submit" id="expmis-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="expmis-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="expmis-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 2×2 表</span>
+          <table class="table table--result">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">暴露</th>
+                <th scope="col">未暴露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">病例</th>
+                <td id="expmis-out-a">—</td>
+                <td id="expmis-out-b">—</td>
+              </tr>
+              <tr>
+                <th scope="row">非病例</th>
+                <td id="expmis-out-c">—</td>
+                <td id="expmis-out-d">—</td>
+              </tr>
+            </tbody>
+          </table>
+          <span class="result__label">校正后 OR</span>
+          <output class="result__value" id="expmis-or">—</output>
+        </div>
+      </section>
+    </section>
+
+    <section class="card">
+      <header class="card__header">
+        <h2>结局误分类校正</h2>
+        <p class="card__subtitle">按结局分类的灵敏度与特异度校正观测 2×2 表，输出校正后计数与 OR</p>
+      </header>
+
+      <form class="form" id="outmis-form" novalidate>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">暴露</th>
+              <th scope="col">未暴露</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">病例</th>
+              <td><input type="number" id="outmis-a" name="a" step="any" min="0" placeholder="a" required></td>
+              <td><input type="number" id="outmis-b" name="b" step="any" min="0" placeholder="b" required></td>
+            </tr>
+            <tr>
+              <th scope="row">非病例</th>
+              <td><input type="number" id="outmis-c" name="c" step="any" min="0" placeholder="c" required></td>
+              <td><input type="number" id="outmis-d" name="d" step="any" min="0" placeholder="d" required></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="outmis-se1">Se_Z1 · 暴露组中结局分类灵敏度</label>
+            <input type="number" id="outmis-se1" name="se_z1" step="any" min="0" max="1" placeholder="例如 0.85" required>
+          </div>
+          <div class="field">
+            <label for="outmis-sp1">Sp_Z1 · 暴露组中结局分类特异度</label>
+            <input type="number" id="outmis-sp1" name="sp_z1" step="any" min="0" max="1" placeholder="例如 0.95" required>
+          </div>
+          <div class="field">
+            <label for="outmis-se0">Se_Z0 · 未暴露组中结局分类灵敏度</label>
+            <input type="number" id="outmis-se0" name="se_z0" step="any" min="0" max="1" placeholder="例如 0.85" required>
+          </div>
+          <div class="field">
+            <label for="outmis-sp0">Sp_Z0 · 未暴露组中结局分类特异度</label>
+            <input type="number" id="outmis-sp0" name="sp_z0" step="any" min="0" max="1" placeholder="例如 0.95" required>
+          </div>
+        </div>
+        <button type="submit" id="outmis-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="outmis-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="outmis-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 2×2 表</span>
+          <table class="table table--result">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">暴露</th>
+                <th scope="col">未暴露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">病例</th>
+                <td id="outmis-out-a">—</td>
+                <td id="outmis-out-b">—</td>
+              </tr>
+              <tr>
+                <th scope="row">非病例</th>
+                <td id="outmis-out-c">—</td>
+                <td id="outmis-out-d">—</td>
+              </tr>
+            </tbody>
+          </table>
+          <span class="result__label">校正后 OR</span>
+          <output class="result__value" id="outmis-or">—</output>
+        </div>
+      </section>
+    </section>
   </main>
 
   <script type="module" src="./js/main.js"></script>
