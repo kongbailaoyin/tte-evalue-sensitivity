@@ -18,15 +18,18 @@
       <section class="card">
         <header class="card__header">
           <h2>E-value 法</h2>
-          <p class="card__subtitle">支持 HR、RR、OR 三种效应指标，计算未测量混杂需要达到的最小关联强度</p>
+          <p class="card__subtitle">支持风险比（hazard ratio, HR）、危险度比（risk ratio, RR）、比值比（odds ratio, OR），计算未测量混杂需要达到的最小关联强度</p>
         </header>
 
         <div class="card__meta">
           <p><strong>参考文献：</strong>VanderWeele TJ, Ding P. Sensitivity Analysis in Observational Research: Introducing the E-Value. Annals of Internal Medicine. 2017;167(4):268-274.</p>
           <p><strong>通用公式：</strong>令 RR<sup>*</sup> = max(RR, <span class="frac"><span class="frac__num">1</span><span class="frac__den">RR</span></span>)，E-value = RR<sup>*</sup> + √<span class="sqrt__body">RR<sup>*</sup> × (RR<sup>*</sup> − 1)</span>。</p>
-          <p><strong>换算到 RR 尺度：</strong>RR 直接取原值 x；OR 罕见结局取 x，常见结局取 √<span class="sqrt__body">x</span>；HR 只覆盖罕见结局（&lt;15%），直接取 x；换算结果小于 1 时先取倒数归一化到不小于 1。</p>
-          <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则把 x 按上面的规则换算到 RR 尺度后代入通用公式。</p>
-          <p><strong>范围说明：</strong>本卡片覆盖 HR、RR、OR 三种效应指标；HR 只按罕见结局（&lt;15%）直接代入，不计算 HR 常见结局（≥15%）的 E-value，也不包含 RD 与 SMD 的 E-value。</p>
+          <p><strong>换算到危险度比尺度：</strong>危险度比（risk ratio, RR）直接取原值 x；比值比（odds ratio, OR）罕见结局取 x，常见结局（15%–85%）取 √<span class="sqrt__body">x</span>；风险比（hazard ratio, HR）只覆盖罕见结局（&lt;15%），直接取 x；换算结果小于 1 时先取倒数归一化到不小于 1。</p>
+          <p><strong>近似关系：</strong></p>
+          <p>· 若结局事件罕见，比值比（odds ratio, OR）近似危险度比，可以用 OR 替代危险度比计算 E-value。</p>
+          <p>· 若随访结束时结局事件罕见且风险成比例，风险比（hazard ratio, HR）近似危险度比，可以用 HR 替代危险度比计算 E-value。</p>
+          <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则把 x 按上面的规则换算到危险度比尺度后代入通用公式。</p>
+          <p><strong>范围说明：</strong>本卡片覆盖风险比（hazard ratio, HR）、危险度比（risk ratio, RR）、比值比（odds ratio, OR）三种效应指标；HR 只按罕见结局（&lt;15%）直接代入，不计算 HR 常见结局（≥15%）的 E-value，也不包含 RD 与 SMD 的 E-value。</p>
         </div>
 
         <form class="form" id="evalue-form" novalidate>
@@ -34,9 +37,9 @@
             <div class="field">
               <label for="evalue-effect-type">效应指标</label>
               <select id="evalue-effect-type" name="effect_type">
-                <option value="HR">HR（风险比）</option>
-                <option value="RR">RR（风险比）</option>
-                <option value="OR">OR（比值比）</option>
+                <option value="HR">风险比（hazard ratio, HR）</option>
+                <option value="RR">危险度比（risk ratio, RR）</option>
+                <option value="OR">比值比（odds ratio, OR）</option>
               </select>
             </div>
             <div class="field" id="evalue-rare-field">
@@ -48,7 +51,7 @@
               <p class="field__static" id="evalue-rare-static" hidden>按罕见结局（&lt;15%）直接代入</p>
             </div>
             <div class="field">
-              <label for="evalue-est" id="evalue-est-label">HR（风险比）</label>
+              <label for="evalue-est" id="evalue-est-label">风险比（hazard ratio, HR）</label>
               <input type="number" id="evalue-est" name="est" step="any" min="0" placeholder="例如 1.35" required>
             </div>
             <div class="field">
@@ -95,7 +98,7 @@
         <form class="form" id="ruleout-form" novalidate>
           <div class="fields fields--pair">
             <div class="field">
-              <label for="ruleout-arr">ARR · 表观风险比</label>
+              <label for="ruleout-arr">ARR · 表观危险度比</label>
               <input type="number" id="ruleout-arr" name="arr" step="any" min="0" placeholder="例如 1.57" required>
             </div>
             <div class="field">
@@ -136,13 +139,13 @@
       <section class="card">
         <header class="card__header">
           <h2>未测量混杂 RR 校正</h2>
-          <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测风险比</p>
+          <p class="card__subtitle">按混杂因素 U 与暴露、结局的关联校正观测危险度比</p>
         </header>
 
         <form class="form" id="ucrr-form" novalidate>
           <div class="fields fields--pair">
             <div class="field">
-              <label for="ucrr-rr">RR<sub>obs</sub> · 观测风险比</label>
+              <label for="ucrr-rr">RR<sub>obs</sub> · 观测危险度比</label>
               <input type="number" id="ucrr-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
             </div>
             <div class="field">
@@ -221,7 +224,7 @@
 
         <form class="form" id="muc-form" novalidate>
           <div class="field">
-            <label for="muc-rr">RR<sub>obs</sub> · 观测风险比</label>
+            <label for="muc-rr">RR<sub>obs</sub> · 观测危险度比</label>
             <input type="number" id="muc-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
           </div>
 
@@ -288,7 +291,7 @@
 
         <form class="form" id="probsens-form" novalidate>
           <div class="field">
-            <label for="probsens-rr">RR<sub>obs</sub> · 观测风险比</label>
+            <label for="probsens-rr">RR<sub>obs</sub> · 观测危险度比</label>
             <input type="number" id="probsens-rr" name="rr_obs" step="any" min="0" placeholder="例如 2.00" required>
           </div>
 

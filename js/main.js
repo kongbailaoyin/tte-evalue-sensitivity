@@ -27,7 +27,11 @@ const rareStaticElement = document.getElementById('evalue-rare-static');
 const estLabelElement = document.getElementById('evalue-est-label');
 
 // 效应指标决定点估计的标签与「结局发生率」的选项文案
-const EFFECT_LABELS = { HR: 'HR（风险比）', RR: 'RR（风险比）', OR: 'OR（比值比）' };
+const EFFECT_LABELS = {
+  HR: '风险比（hazard ratio, HR）',
+  RR: '危险度比（risk ratio, RR）',
+  OR: '比值比（odds ratio, OR）',
+};
 // 只有 OR 需要用户选择结局发生率，HR 与 RR 一律按罕见结局处理
 const RARE_LABELS = {
   OR: ['罕见（<15%）', '常见（15%–85%）'],
