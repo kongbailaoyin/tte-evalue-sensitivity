@@ -5,7 +5,6 @@ import {
   misclassExposure,
   misclassOutcome,
   unmeasuredConfoundingRr,
-  unmeasuredConfoundingRd,
   ruleOutOrEc,
   probsensConfRr,
   probsensSelectionOr,
@@ -56,12 +55,6 @@ const ucrrSubmitButton = document.getElementById('ucrr-submit');
 const ucrrStatusElement = document.getElementById('ucrr-status');
 const ucrrResultElement = document.getElementById('ucrr-result');
 const ucrrAdjustedElement = document.getElementById('ucrr-adjusted');
-
-const ucrdForm = document.getElementById('ucrd-form');
-const ucrdSubmitButton = document.getElementById('ucrd-submit');
-const ucrdStatusElement = document.getElementById('ucrd-status');
-const ucrdResultElement = document.getElementById('ucrd-result');
-const ucrdAdjustedElement = document.getElementById('ucrd-adjusted');
 
 const ruleoutForm = document.getElementById('ruleout-form');
 const ruleoutSubmitButton = document.getElementById('ruleout-submit');
@@ -123,7 +116,6 @@ const RESULT_BY_STATUS = new Map([
   [expmisStatusElement, expmisResultElement],
   [outmisStatusElement, outmisResultElement],
   [ucrrStatusElement, ucrrResultElement],
-  [ucrdStatusElement, ucrdResultElement],
   [ruleoutStatusElement, ruleoutResultElement],
   [probsensStatusElement, probsensResultElement],
   [pselStatusElement, pselResultElement],
@@ -151,7 +143,6 @@ initWebR()
     expmisSubmitButton.disabled = false;
     outmisSubmitButton.disabled = false;
     ucrrSubmitButton.disabled = false;
-    ucrdSubmitButton.disabled = false;
     ruleoutSubmitButton.disabled = false;
     probsensSubmitButton.disabled = false;
     pselSubmitButton.disabled = false;
@@ -167,7 +158,6 @@ initWebR()
     setStatus(expmisStatusElement, message, 'error');
     setStatus(outmisStatusElement, message, 'error');
     setStatus(ucrrStatusElement, message, 'error');
-    setStatus(ucrdStatusElement, message, 'error');
     setStatus(ruleoutStatusElement, message, 'error');
     setStatus(probsensStatusElement, message, 'error');
     setStatus(pselStatusElement, message, 'error');
@@ -430,52 +420,6 @@ ucrrForm.addEventListener('submit', async (event) => {
     setStatus(ucrrStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     ucrrSubmitButton.disabled = false;
-  }
-});
-
-ucrdForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!ready) {
-    return;
-  }
-
-  const data = new FormData(ucrdForm);
-  const raw = ['rd_obs', 'p_u_z0', 'p_u_z1', 'rd_uy'].map((name) =>
-    String(data.get(name) ?? '').trim(),
-  );
-
-  if (raw.some((text) => text === '')) {
-    setStatus(ucrdStatusElement, '请填写完整的四个数字', 'error');
-    return;
-  }
-
-  const [rdObs, pUZ0, pUZ1, rdUy] = raw.map(Number);
-  if (![rdObs, pUZ0, pUZ1, rdUy].every(Number.isFinite)) {
-    setStatus(ucrdStatusElement, '四个输入都必须是有效数字', 'error');
-    return;
-  }
-  if (rdUy < -1 || rdUy > 1) {
-    setStatus(ucrdStatusElement, 'RD_UY|Z 必须落在 -1 到 1 之间', 'error');
-    return;
-  }
-  if (![pUZ0, pUZ1].every((probability) => probability >= 0 && probability <= 1)) {
-    setStatus(ucrdStatusElement, '两个概率必须落在 0 到 1 之间', 'error');
-    return;
-  }
-
-  ucrdSubmitButton.disabled = true;
-  setStatus(ucrdStatusElement, '计算中…', 'info');
-
-  try {
-    const rdAdjusted = await unmeasuredConfoundingRd(rdObs, pUZ0, pUZ1, rdUy);
-    ucrdAdjustedElement.textContent = format(rdAdjusted);
-    ucrdResultElement.hidden = false;
-    setStatus(ucrdStatusElement, '计算完成', 'ok');
-  } catch (error) {
-    ucrdResultElement.hidden = true;
-    setStatus(ucrdStatusElement, `计算失败：${error.message}`, 'error');
-  } finally {
-    ucrdSubmitButton.disabled = false;
   }
 });
 

@@ -71,7 +71,7 @@ body {
 }
 
 .category__title {
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 600;
 }
 
@@ -139,6 +139,36 @@ body {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 13px;
   color: var(--text);
+}
+
+/* 卡片内的参考文献与公式说明，放在输入区上方 */
+.card__meta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.card__meta p {
+  margin: 0;
+}
+
+.card__meta strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card__formula {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--text);
+  word-break: break-word;
 }
 
 .form {

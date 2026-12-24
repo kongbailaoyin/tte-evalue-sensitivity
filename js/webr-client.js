@@ -116,17 +116,6 @@ export async function unmeasuredConfoundingRr(rrObs, pUZ0, pUZ1, rrUy) {
   return rrAdjusted;
 }
 
-export async function unmeasuredConfoundingRd(rdObs, pUZ0, pUZ1, rdUy) {
-  const webR = await initWebR();
-  const args = [rdObs, pUZ0, pUZ1, rdUy].map(toRNumber).join(', ');
-  const rdAdjusted = await webR.evalRNumber(`unmeasured_confounding_rd(${args})`);
-
-  if (!Number.isFinite(rdAdjusted)) {
-    throw new Error('R 返回的结果不是有效数值');
-  }
-  return rdAdjusted;
-}
-
 export async function ruleOutOrEc(arr, rrCd, pC, pE) {
   const webR = await initWebR();
   const args = [arr, rrCd, pC, pE].map(toRNumber).join(', ');

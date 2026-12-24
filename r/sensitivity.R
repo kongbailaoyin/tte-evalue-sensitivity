@@ -157,25 +157,6 @@ unmeasured_confounding_rr <- function(rr_obs, p_u_z0, p_u_z1, rr_uy) {
   rr_obs * (1 + p_u_z0 * (rr_uy - 1)) / denominator
 }
 
-# 未测量混杂 RD 校正
-# RD_adj = RD_obs - rd_uy * (p_u_z1 - p_u_z0)
-unmeasured_confounding_rd <- function(rd_obs, p_u_z0, p_u_z1, rd_uy) {
-  values <- c(rd_obs, p_u_z0, p_u_z1, rd_uy)
-  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
-    stop("rd_obs, p_u_z0, p_u_z1 and rd_uy must be finite numbers")
-  }
-  if (rd_uy < -1 || rd_uy > 1) {
-    stop("rd_uy must lie between -1 and 1")
-  }
-
-  probabilities <- c(p_u_z0, p_u_z1)
-  if (any(probabilities < 0 | probabilities > 1)) {
-    stop("p_u_z0 and p_u_z1 must lie between 0 and 1")
-  }
-
-  rd_obs - rd_uy * (p_u_z1 - p_u_z0)
-}
-
 # Rule-out approach（TARGET 框架 9.1.1.2）
 # 输入：arr（表观 RR）、rr_cd（混杂-结局 RR）、p_c（总体混杂率）、p_e（总体暴露率）
 # 返回：list(pc1 = ..., or_ec = ..., feasible = ..., message = ...)
