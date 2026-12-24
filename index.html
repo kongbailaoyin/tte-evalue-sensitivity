@@ -3,45 +3,89 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>E-value 计算 · TTE 敏感性分析</title>
+  <title>TTE 敏感性分析 · E-value 与选择偏倚校正</title>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="app__header">
-      <h1>E-value 敏感性分析</h1>
-      <p class="app__subtitle">根据风险比（HR）及其置信区间，计算未测量混杂需要达到的最小关联强度</p>
-    </header>
+  <main class="page">
+    <section class="card">
+      <header class="card__header">
+        <h1>E-value 敏感性分析</h1>
+        <p class="card__subtitle">根据风险比（HR）及其置信区间，计算未测量混杂需要达到的最小关联强度</p>
+      </header>
 
-    <form class="form" id="evalue-form" novalidate>
-      <div class="fields">
-        <div class="field">
-          <label for="hr">HR（风险比）</label>
-          <input type="number" id="hr" name="hr" step="any" min="0" placeholder="例如 1.35" required>
+      <form class="form" id="evalue-form" novalidate>
+        <div class="fields">
+          <div class="field">
+            <label for="hr">HR（风险比）</label>
+            <input type="number" id="hr" name="hr" step="any" min="0" placeholder="例如 1.35" required>
+          </div>
+          <div class="field">
+            <label for="ci-lower">CI 下限</label>
+            <input type="number" id="ci-lower" name="ci_lower" step="any" min="0" placeholder="例如 1.08" required>
+          </div>
+          <div class="field">
+            <label for="ci-upper">CI 上限</label>
+            <input type="number" id="ci-upper" name="ci_upper" step="any" min="0" placeholder="例如 1.69" required>
+          </div>
         </div>
-        <div class="field">
-          <label for="ci-lower">CI 下限</label>
-          <input type="number" id="ci-lower" name="ci_lower" step="any" min="0" placeholder="例如 1.08" required>
-        </div>
-        <div class="field">
-          <label for="ci-upper">CI 上限</label>
-          <input type="number" id="ci-upper" name="ci_upper" step="any" min="0" placeholder="例如 1.69" required>
-        </div>
-      </div>
-      <button type="submit" id="submit-btn" disabled>计算</button>
-    </form>
+        <button type="submit" id="submit-btn" disabled>计算</button>
+      </form>
 
-    <p class="status" id="status" role="status" aria-live="polite">正在加载 R 环境…</p>
+      <p class="status" id="status" role="status" aria-live="polite">正在加载 R 环境…</p>
 
-    <section class="result" id="result" hidden>
-      <div class="result__item">
-        <span class="result__label">E-value（点估计）</span>
-        <output class="result__value" id="evalue-point">—</output>
-      </div>
-      <div class="result__item">
-        <span class="result__label">E-value（置信区间）</span>
-        <output class="result__value" id="evalue-ci">—</output>
-      </div>
+      <section class="result" id="result" hidden>
+        <div class="result__item">
+          <span class="result__label">E-value（点估计）</span>
+          <output class="result__value" id="evalue-point">—</output>
+        </div>
+        <div class="result__item">
+          <span class="result__label">E-value（置信区间）</span>
+          <output class="result__value" id="evalue-ci">—</output>
+        </div>
+      </section>
+    </section>
+
+    <section class="card">
+      <header class="card__header">
+        <h2>选择偏倚 OR 校正</h2>
+        <p class="card__subtitle">按病例与对照的选择概率校正观测 OR：<code>OR_adj = OR × (S01 × S10) / (S00 × S11)</code></p>
+      </header>
+
+      <form class="form" id="bias-form" novalidate>
+        <div class="field">
+          <label for="bias-or">OR（观测值）</label>
+          <input type="number" id="bias-or" name="orr" step="any" min="0" placeholder="例如 2.00" required>
+        </div>
+        <div class="fields fields--pair">
+          <div class="field">
+            <label for="bias-s11">S11 · P(入选 | 病例)</label>
+            <input type="number" id="bias-s11" name="s11" step="any" min="0" max="1" placeholder="例如 0.90" required>
+          </div>
+          <div class="field">
+            <label for="bias-s10">S10 · P(未入选 | 病例)</label>
+            <input type="number" id="bias-s10" name="s10" step="any" min="0" max="1" placeholder="例如 0.10" required>
+          </div>
+          <div class="field">
+            <label for="bias-s01">S01 · P(入选 | 对照)</label>
+            <input type="number" id="bias-s01" name="s01" step="any" min="0" max="1" placeholder="例如 0.80" required>
+          </div>
+          <div class="field">
+            <label for="bias-s00">S00 · P(未入选 | 对照)</label>
+            <input type="number" id="bias-s00" name="s00" step="any" min="0" max="1" placeholder="例如 0.20" required>
+          </div>
+        </div>
+        <button type="submit" id="bias-submit" disabled>计算</button>
+      </form>
+
+      <p class="status" id="bias-status" role="status" aria-live="polite"></p>
+
+      <section class="result result--single" id="bias-result" hidden>
+        <div class="result__item">
+          <span class="result__label">校正后 OR</span>
+          <output class="result__value" id="bias-or-adjusted">—</output>
+        </div>
+      </section>
     </section>
   </main>
 

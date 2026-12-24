@@ -1,6 +1,6 @@
 import { WebR, ChannelType } from 'https://webr.r-wasm.org/v0.4.2/webr.mjs';
 
-const R_SCRIPT_URL = new URL('../r/evalue.R', import.meta.url);
+const R_SCRIPT_URL = new URL('../r/sensitivity.R', import.meta.url);
 const R_SCRIPT_PATH = '/home/web_user/evalue.R';
 
 let runtimePromise = null;
@@ -12,7 +12,7 @@ async function boot() {
 
   const response = await fetch(R_SCRIPT_URL);
   if (!response.ok) {
-    throw new Error(`无法读取 r/evalue.R（HTTP ${response.status}）`);
+    throw new Error(`无法读取 r/sensitivity.R（HTTP ${response.status}）`);
   }
   // FS.writeFile 只接受字节数组，传字符串会被写成一串 0x00
   await webR.FS.writeFile(R_SCRIPT_PATH, new Uint8Array(await response.arrayBuffer()));
@@ -53,4 +53,15 @@ function toRNumber(value) {
     throw new Error('输入必须是有效数字');
   }
   return String(number);
+}
+
+export async function selectionBiasOr(orr, s11, s10, s01, s00) {
+  const webR = await initWebR();
+  const args = [orr, s11, s10, s01, s00].map(toRNumber).join(', ');
+  const orAdjusted = await webR.evalRNumber(`selection_bias_or(${args})`);
+
+  if (!Number.isFinite(orAdjusted)) {
+    throw new Error('R 返回的结果不是有效数值');
+  }
+  return orAdjusted;
 }

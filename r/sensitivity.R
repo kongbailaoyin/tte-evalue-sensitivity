@@ -1,5 +1,6 @@
 # E-value for a hazard ratio and its confidence interval.
 # VanderWeele TJ, Ding P. Ann Intern Med. 2017;167(4):268-274.
+# Also contains selection bias correction for an odds ratio (selection_bias_or).
 # Base R only: webR does not need to install any package.
 
 evalue_from_hr <- function(hr, ci_lower, ci_upper) {
@@ -51,4 +52,26 @@ validate_hr_input <- function(hr, ci_lower, ci_upper) {
     stop("hr must lie between ci_lower and ci_upper")
   }
   invisible(TRUE)
+}
+
+# 选择偏倚校正：OR_adj = OR * (S01 * S10) / (S00 * S11)
+# s11/s10 为病例入选/未入选概率，s01/s00 为对照入选/未入选概率
+selection_bias_or <- function(orr, s11, s10, s01, s00) {
+  values <- c(orr, s11, s10, s01, s00)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("orr, s11, s10, s01 and s00 must be finite numbers")
+  }
+  if (orr <= 0) {
+    stop("orr must be positive")
+  }
+
+  probabilities <- c(s11, s10, s01, s00)
+  if (any(probabilities < 0 | probabilities > 1)) {
+    stop("selection probabilities must lie between 0 and 1")
+  }
+  if (s11 <= 0 || s00 <= 0) {
+    stop("s11 and s00 must be greater than 0")
+  }
+
+  orr * (s01 * s10) / (s00 * s11)
 }

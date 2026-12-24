@@ -20,6 +20,7 @@ body {
   margin: 0;
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
@@ -29,9 +30,14 @@ body {
   line-height: 1.5;
 }
 
-.app {
+.page {
   width: 100%;
   max-width: 560px;
+  display: grid;
+  gap: 24px;
+}
+
+.card {
   padding: 28px 28px 30px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -39,16 +45,30 @@ body {
   box-shadow: 0 6px 24px rgba(20, 30, 50, 0.06);
 }
 
-.app__header h1 {
+.card__header h1,
+.card__header h2 {
   margin: 0 0 6px;
-  font-size: 22px;
   font-weight: 600;
 }
 
-.app__subtitle {
+.card__header h1 {
+  font-size: 22px;
+}
+
+.card__header h2 {
+  font-size: 18px;
+}
+
+.card__subtitle {
   margin: 0 0 24px;
   color: var(--muted);
   font-size: 14px;
+}
+
+.card__subtitle code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  color: var(--text);
 }
 
 .form {
@@ -60,6 +80,10 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
+}
+
+.fields--pair {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .field {
@@ -136,6 +160,10 @@ body {
   border-top: 1px solid var(--border);
 }
 
+.result--single {
+  grid-template-columns: 1fr;
+}
+
 .result[hidden] {
   display: none;
 }
@@ -161,7 +189,7 @@ body {
 }
 
 @media (max-width: 480px) {
-  .app {
+  .card {
     padding: 22px 20px 24px;
   }
 
