@@ -1,22 +1,53 @@
-# E-value for a hazard ratio and its confidence interval.
+# E-value for HR / RR / OR and its confidence interval.
 # VanderWeele TJ, Ding P. Ann Intern Med. 2017;167(4):268-274.
 # Also contains selection bias correction for an odds ratio (selection_bias_or).
 # Base R only: webR does not need to install any package.
 
-evalue_from_hr <- function(hr, ci_lower, ci_upper) {
-  validate_hr_input(hr, ci_lower, ci_upper)
+# 通用入口：把 HR / RR / OR 换算到 RR 尺度后计算 E-value
+# rare 只影响 HR 与 OR：罕见结局近似 RR ≈ 效应量，常见结局需要换算
+evalue_from_effect <- function(effect_type, est, ci_low, ci_up, rare = TRUE) {
+  validate_effect_input(effect_type, est, ci_low, ci_up, rare)
 
-  # 点估计：直接用 HR 代入 E-value 公式
-  evalue_point <- evalue_from_rr(hr)
+  # 点估计：先换算到 RR 尺度，再代入 E-value 公式
+  evalue_point <- evalue_from_rr(effect_to_rr(effect_type, est, rare))
 
-  # 置信区间：若区间跨过 1，则 E-value 为 1；否则取最接近 1 的那一端
-  evalue_ci <- if (ci_lower <= 1 && ci_upper >= 1) {
+  # 置信区间：跨过 1 时 E-value 为 1，否则取最接近 1 的那一端换算
+  evalue_ci <- if (ci_low <= 1 && ci_up >= 1) {
     1
   } else {
-    evalue_from_rr(limit_nearest_null(ci_lower, ci_upper))
+    evalue_from_rr(effect_to_rr(effect_type, limit_nearest_null(ci_low, ci_up), rare))
   }
 
   list(evalue_point = evalue_point, evalue_ci = evalue_ci)
+}
+
+# 旧接口：等价于罕见结局下的 HR，保留以兼容既有调用
+evalue_from_hr <- function(hr, ci_lower, ci_upper) {
+  evalue_from_effect("HR", hr, ci_lower, ci_upper, rare = TRUE)
+}
+
+# 把效应量换算到 RR 尺度
+effect_to_rr <- function(effect_type, value, rare) {
+  if (effect_type == "RR") {
+    return(value)
+  }
+  if (effect_type == "OR") {
+    return(if (rare) value else sqrt(value))
+  }
+
+  # HR：罕见结局 HR 近似等于 RR；常见结局用 VanderWeele & Ding 的近似式
+  if (rare) {
+    return(value)
+  }
+  rr <- (1 - 0.5^sqrt(value)) / (1 - 0.5^sqrt(1 / value))
+  if (!is.finite(rr) || rr <= 0) {
+    stop("常见结局下 HR 超出该近似公式的适用范围")
+  }
+  # 近似式的结果可能小于 1，统一归一化到不小于 1
+  if (rr < 1) {
+    rr <- 1 / rr
+  }
+  rr
 }
 
 # E = RR + sqrt(RR * (RR - 1))，对 RR < 1 取倒数后计算
@@ -36,20 +67,29 @@ limit_nearest_null <- function(ci_lower, ci_upper) {
   limits[which.min(abs(log(limits)))]
 }
 
-# 前端已做基础校验，这里兜底
-validate_hr_input <- function(hr, ci_lower, ci_upper) {
-  values <- c(hr, ci_lower, ci_upper)
+# 通用 E-value 的入参兜底校验
+validate_effect_input <- function(effect_type, est, ci_low, ci_up, rare) {
+  if (!is.character(effect_type) || length(effect_type) != 1 ||
+        !effect_type %in% c("HR", "RR", "OR")) {
+    stop("效应指标必须是 HR、RR 或 OR")
+  }
+
+  values <- c(est, ci_low, ci_up)
   if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
-    stop("hr, ci_lower and ci_upper must be finite numbers")
+    stop("效应点估计与置信区间端点必须是有限数值")
   }
   if (any(values <= 0)) {
-    stop("hr, ci_lower and ci_upper must be positive")
+    stop("效应点估计与置信区间端点必须为正数")
   }
-  if (ci_lower >= ci_upper) {
-    stop("ci_lower must be smaller than ci_upper")
+  if (ci_low >= ci_up) {
+    stop("CI 下限必须小于 CI 上限")
   }
-  if (hr < ci_lower || hr > ci_upper) {
-    stop("hr must lie between ci_lower and ci_upper")
+  if (est < ci_low || est > ci_up) {
+    stop("效应点估计必须落在置信区间内")
+  }
+
+  if (!is.logical(rare) || length(rare) != 1 || is.na(rare)) {
+    stop("rare 必须是单个逻辑值")
   }
   invisible(TRUE)
 }
@@ -155,6 +195,25 @@ unmeasured_confounding_rr <- function(rr_obs, p_u_z0, p_u_z1, rr_uy) {
   }
 
   rr_obs * (1 + p_u_z0 * (rr_uy - 1)) / denominator
+}
+
+# 未测量混杂 RD 校正
+# RD_adj = RD_obs - rd_uy * (p_u_z1 - p_u_z0)
+unmeasured_confounding_rd <- function(rd_obs, rd_uy, p_u_z0, p_u_z1) {
+  values <- c(rd_obs, rd_uy, p_u_z0, p_u_z1)
+  if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
+    stop("rd_obs, rd_uy, p_u_z0 and p_u_z1 must be finite numbers")
+  }
+  if (rd_uy < -1 || rd_uy > 1) {
+    stop("rd_uy must lie between -1 and 1")
+  }
+
+  probabilities <- c(p_u_z0, p_u_z1)
+  if (any(probabilities < 0 | probabilities > 1)) {
+    stop("p_u_z0 and p_u_z1 must lie between 0 and 1")
+  }
+
+  rd_obs - rd_uy * (p_u_z1 - p_u_z0)
 }
 
 # Rule-out approach（TARGET 框架 9.1.1.2）

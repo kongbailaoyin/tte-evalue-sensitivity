@@ -12,26 +12,43 @@
       <summary>
         <span class="category__title">混杂偏倚</span>
         <span class="category__hint">未测量的混杂因素</span>
-        <span class="category__count">5 张</span>
+        <span class="category__count">6 张</span>
       </summary>
 
       <section class="card">
         <header class="card__header">
           <h2>E-value 法</h2>
-          <p class="card__subtitle">根据风险比（HR）及其置信区间，计算未测量混杂需要达到的最小关联强度</p>
+          <p class="card__subtitle">支持 HR、RR、OR 三种效应指标，计算未测量混杂需要达到的最小关联强度</p>
         </header>
 
         <div class="card__meta">
           <p><strong>参考文献：</strong>VanderWeele TJ, Ding P. Sensitivity Analysis in Observational Research: Introducing the E-Value. Annals of Internal Medicine. 2017;167(4):268-274.</p>
-          <p><strong>公式：</strong>令 RR<sup>*</sup> = max(HR, <span class="frac"><span class="frac__num">1</span><span class="frac__den">HR</span></span>)（HR &lt; 1 时取倒数），E-value = RR<sup>*</sup> + √<span class="sqrt__body">RR<sup>*</sup> × (RR<sup>*</sup> − 1)</span>。</p>
-          <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则令 RR<sup>*</sup><sub>CI</sub> = max(x, <span class="frac"><span class="frac__num">1</span><span class="frac__den">x</span></span>)，再代入上式。</p>
+          <p><strong>通用公式：</strong>令 RR<sup>*</sup> = max(RR, <span class="frac"><span class="frac__num">1</span><span class="frac__den">RR</span></span>)，E-value = RR<sup>*</sup> + √<span class="sqrt__body">RR<sup>*</sup> × (RR<sup>*</sup> − 1)</span>。</p>
+          <p><strong>换算到 RR 尺度：</strong>RR 直接取原值 x；OR 罕见结局取 x，常见结局取 √<span class="sqrt__body">x</span>；HR 罕见结局取 x，常见结局取 <span class="frac"><span class="frac__num">1 − 0.5<sup>√x</sup></span><span class="frac__den">1 − 0.5<sup>√(x<sup>−1</sup>)</sup></span></span>（x<sup>−1</sup> 表示 x 的倒数；结果小于 1 时取倒数归一化到不小于 1）。</p>
+          <p><strong>置信区间：</strong>取 CI 中最接近 1 的一端 x。若区间跨 1，则 E<sub>CI</sub> = 1；否则把 x 按上面的规则换算到 RR 尺度后代入通用公式。</p>
+          <p><strong>范围说明：</strong>本卡片仅覆盖 HR、RR、OR 三种效应指标，不包含 RD 与连续结局 SMD 的 E-value。</p>
         </div>
 
         <form class="form" id="evalue-form" novalidate>
           <div class="fields">
             <div class="field">
-              <label for="hr">HR（风险比）</label>
-              <input type="number" id="hr" name="hr" step="any" min="0" placeholder="例如 1.35" required>
+              <label for="evalue-effect-type">效应指标</label>
+              <select id="evalue-effect-type" name="effect_type">
+                <option value="HR">HR（风险比）</option>
+                <option value="RR">RR（风险比）</option>
+                <option value="OR">OR（比值比）</option>
+              </select>
+            </div>
+            <div class="field" id="evalue-rare-field">
+              <label for="evalue-rare">结局发生率</label>
+              <select id="evalue-rare" name="rare">
+                <option value="rare">罕见（&lt;15%）</option>
+                <option value="common">常见（≥15%）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="evalue-est" id="evalue-est-label">HR（风险比）</label>
+              <input type="number" id="evalue-est" name="est" step="any" min="0" placeholder="例如 1.35" required>
             </div>
             <div class="field">
               <label for="ci-lower">CI 下限</label>
@@ -66,7 +83,7 @@
         </header>
 
         <div class="card__meta">
-          <p><strong>参考文献：</strong>Schneeweiss S. Sensitivity analysis and external adjustment for unmeasured confounders in epidemiologic database studies of therapeutics. Pharmacoepidemiol Drug Saf. 2006;15(5):291-303.（target-adjustment / rule-out approach）另见 Lash TL, Fox MP, Fink AK. Applying Quantitative Bias Analysis to Epidemiologic Data.</p>
+          <p><strong>参考文献：</strong>Schneeweiss S. Sensitivity analysis and external adjustment for unmeasured confounders in epidemiologic database studies of therapeutics. Pharmacoepidemiol Drug Saf. 2006;15(5):291-303.（target-adjustment，即 rule-out approach）另见 Lash TL, Fox MP, Fink AK. Applying Quantitative Bias Analysis to Epidemiologic Data.</p>
           <p><strong>公式：</strong></p>
           <p class="card__formula">OR<sub>EC</sub> = <span class="frac"><span class="frac__num">P<sub>C1</sub>(1 − P<sub>C</sub> − P<sub>E</sub> + P<sub>C1</sub>)</span><span class="frac__den">(P<sub>C</sub> − P<sub>C1</sub>)(P<sub>E</sub> − P<sub>C1</sub>)</span></span></p>
           <p class="card__formula">ARR = <span class="frac"><span class="frac__num">P<sub>C1</sub>(RR<sub>CD</sub> − 1) + P<sub>E</sub></span><span class="frac__den">(P<sub>C</sub> − P<sub>C1</sub>)(RR<sub>CD</sub> − 1) − P<sub>E</sub> + 1</span></span> × <span class="frac"><span class="frac__num">1 − P<sub>E</sub></span><span class="frac__den">P<sub>E</sub></span></span></p>
@@ -149,6 +166,48 @@
           <div class="result__item">
             <span class="result__label">校正后 RR</span>
             <output class="result__value" id="ucrr-adjusted">—</output>
+          </div>
+        </section>
+      </section>
+
+      <section class="card">
+        <header class="card__header">
+          <h2>未测量混杂 RD 校正</h2>
+          <p class="card__subtitle">危险度差（risk difference, RD）的校正</p>
+        </header>
+
+        <div class="card__meta">
+          <p><strong>公式：</strong>RD<sub>adj</sub> = RD<sub>obs</sub> − RD<sub>UY|Z</sub> × (P(U=1 | Z=1) − P(U=1 | Z=0))</p>
+        </div>
+
+        <form class="form" id="ucrd-form" novalidate>
+          <div class="fields fields--pair">
+            <div class="field">
+              <label for="ucrd-rd-obs">RD<sub>obs</sub> · 观测危险度差</label>
+              <input type="number" id="ucrd-rd-obs" name="rd_obs" step="any" placeholder="例如 0.10" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-rd-uy">RD<sub>UY|Z</sub> · 混杂与结局的危险度差</label>
+              <input type="number" id="ucrd-rd-uy" name="rd_uy" step="any" min="-1" max="1" placeholder="例如 0.05" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-p0">P(U=1 | Z=0) · 未暴露者中混杂比例</label>
+              <input type="number" id="ucrd-p0" name="p_u_z0" step="any" min="0" max="1" placeholder="例如 0.20" required>
+            </div>
+            <div class="field">
+              <label for="ucrd-p1">P(U=1 | Z=1) · 暴露者中混杂比例</label>
+              <input type="number" id="ucrd-p1" name="p_u_z1" step="any" min="0" max="1" placeholder="例如 0.50" required>
+            </div>
+          </div>
+          <button type="submit" id="ucrd-submit" disabled>计算</button>
+        </form>
+
+        <p class="status" id="ucrd-status" role="status" aria-live="polite"></p>
+
+        <section class="result result--single" id="ucrd-result" hidden>
+          <div class="result__item">
+            <span class="result__label">校正后 RD</span>
+            <output class="result__value" id="ucrd-adjusted">—</output>
           </div>
         </section>
       </section>

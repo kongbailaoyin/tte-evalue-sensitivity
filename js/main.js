@@ -1,10 +1,11 @@
 import {
   initWebR,
-  evalueFromHr,
+  evalueFromEffect,
   selectionBiasOr,
   misclassExposure,
   misclassOutcome,
   unmeasuredConfoundingRr,
+  unmeasuredConfoundingRd,
   ruleOutOrEc,
   probsensConfRr,
   probsensSelectionOr,
@@ -19,6 +20,17 @@ const statusElement = document.getElementById('status');
 const resultElement = document.getElementById('result');
 const pointElement = document.getElementById('evalue-point');
 const ciElement = document.getElementById('evalue-ci');
+const effectTypeElement = document.getElementById('evalue-effect-type');
+const rareElement = document.getElementById('evalue-rare');
+const rareFieldElement = document.getElementById('evalue-rare-field');
+const estLabelElement = document.getElementById('evalue-est-label');
+
+// 效应指标决定点估计的标签与「结局发生率」的选项文案
+const EFFECT_LABELS = { HR: 'HR（风险比）', RR: 'RR（风险比）', OR: 'OR（比值比）' };
+const RARE_LABELS = {
+  HR: ['罕见（<15%）', '常见（≥15%）'],
+  OR: ['罕见（<15%）', '常见（15%–85%）'],
+};
 
 const biasForm = document.getElementById('bias-form');
 const biasSubmitButton = document.getElementById('bias-submit');
@@ -55,6 +67,12 @@ const ucrrSubmitButton = document.getElementById('ucrr-submit');
 const ucrrStatusElement = document.getElementById('ucrr-status');
 const ucrrResultElement = document.getElementById('ucrr-result');
 const ucrrAdjustedElement = document.getElementById('ucrr-adjusted');
+
+const ucrdForm = document.getElementById('ucrd-form');
+const ucrdSubmitButton = document.getElementById('ucrd-submit');
+const ucrdStatusElement = document.getElementById('ucrd-status');
+const ucrdResultElement = document.getElementById('ucrd-result');
+const ucrdAdjustedElement = document.getElementById('ucrd-adjusted');
 
 const ruleoutForm = document.getElementById('ruleout-form');
 const ruleoutSubmitButton = document.getElementById('ruleout-submit');
@@ -116,6 +134,7 @@ const RESULT_BY_STATUS = new Map([
   [expmisStatusElement, expmisResultElement],
   [outmisStatusElement, outmisResultElement],
   [ucrrStatusElement, ucrrResultElement],
+  [ucrdStatusElement, ucrdResultElement],
   [ruleoutStatusElement, ruleoutResultElement],
   [probsensStatusElement, probsensResultElement],
   [pselStatusElement, pselResultElement],
@@ -143,6 +162,7 @@ initWebR()
     expmisSubmitButton.disabled = false;
     outmisSubmitButton.disabled = false;
     ucrrSubmitButton.disabled = false;
+    ucrdSubmitButton.disabled = false;
     ruleoutSubmitButton.disabled = false;
     probsensSubmitButton.disabled = false;
     pselSubmitButton.disabled = false;
@@ -158,6 +178,7 @@ initWebR()
     setStatus(expmisStatusElement, message, 'error');
     setStatus(outmisStatusElement, message, 'error');
     setStatus(ucrrStatusElement, message, 'error');
+    setStatus(ucrdStatusElement, message, 'error');
     setStatus(ruleoutStatusElement, message, 'error');
     setStatus(probsensStatusElement, message, 'error');
     setStatus(pselStatusElement, message, 'error');
@@ -166,26 +187,45 @@ initWebR()
     setStatus(mucStatusElement, message, 'error');
   });
 
+// 切换效应指标时同步点估计标签与「结局发生率」字段
+function syncEffectFields() {
+  const effectType = effectTypeElement.value;
+  estLabelElement.textContent = EFFECT_LABELS[effectType] ?? EFFECT_LABELS.HR;
+
+  const rareApplicable = effectType !== 'RR';
+  rareFieldElement.hidden = !rareApplicable;
+  if (rareApplicable) {
+    const [rareText, commonText] = RARE_LABELS[effectType];
+    rareElement.options[0].textContent = rareText;
+    rareElement.options[1].textContent = commonText;
+  }
+}
+
+syncEffectFields();
+effectTypeElement.addEventListener('change', syncEffectFields);
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!ready) {
     return;
   }
 
+  const effectType = effectTypeElement.value;
+  const rare = effectType === 'RR' ? true : rareElement.value === 'rare';
   const data = new FormData(form);
-  const raw = ['hr', 'ci_lower', 'ci_upper'].map((name) => String(data.get(name) ?? '').trim());
+  const raw = ['est', 'ci_lower', 'ci_upper'].map((name) => String(data.get(name) ?? '').trim());
 
   if (raw.some((text) => text === '')) {
     setStatus(statusElement, '请填写完整的三个数字', 'error');
     return;
   }
 
-  const [hr, ciLower, ciUpper] = raw.map(Number);
-  if (![hr, ciLower, ciUpper].every(Number.isFinite)) {
+  const [est, ciLower, ciUpper] = raw.map(Number);
+  if (![est, ciLower, ciUpper].every(Number.isFinite)) {
     setStatus(statusElement, '三个输入都必须是有效数字', 'error');
     return;
   }
-  if (!(hr > 0 && ciLower > 0 && ciUpper > 0)) {
+  if (!(est > 0 && ciLower > 0 && ciUpper > 0)) {
     setStatus(statusElement, '三个输入都必须是正数', 'error');
     return;
   }
@@ -193,8 +233,8 @@ form.addEventListener('submit', async (event) => {
     setStatus(statusElement, 'CI 下限必须小于 CI 上限', 'error');
     return;
   }
-  if (hr < ciLower || hr > ciUpper) {
-    setStatus(statusElement, 'HR 应落在 CI 区间内', 'error');
+  if (est < ciLower || est > ciUpper) {
+    setStatus(statusElement, '效应点估计应落在 CI 区间内', 'error');
     return;
   }
 
@@ -202,7 +242,13 @@ form.addEventListener('submit', async (event) => {
   setStatus(statusElement, '计算中…', 'info');
 
   try {
-    const { evaluePoint, evalueCi } = await evalueFromHr(hr, ciLower, ciUpper);
+    const { evaluePoint, evalueCi } = await evalueFromEffect(
+      effectType,
+      est,
+      ciLower,
+      ciUpper,
+      rare,
+    );
     pointElement.textContent = format(evaluePoint);
     ciElement.textContent = format(evalueCi);
     resultElement.hidden = false;
@@ -420,6 +466,52 @@ ucrrForm.addEventListener('submit', async (event) => {
     setStatus(ucrrStatusElement, `计算失败：${error.message}`, 'error');
   } finally {
     ucrrSubmitButton.disabled = false;
+  }
+});
+
+ucrdForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!ready) {
+    return;
+  }
+
+  const data = new FormData(ucrdForm);
+  const raw = ['rd_obs', 'rd_uy', 'p_u_z0', 'p_u_z1'].map((name) =>
+    String(data.get(name) ?? '').trim(),
+  );
+
+  if (raw.some((text) => text === '')) {
+    setStatus(ucrdStatusElement, '请填写完整的四个数字', 'error');
+    return;
+  }
+
+  const [rdObs, rdUy, pUZ0, pUZ1] = raw.map(Number);
+  if (![rdObs, rdUy, pUZ0, pUZ1].every(Number.isFinite)) {
+    setStatus(ucrdStatusElement, '四个输入都必须是有效数字', 'error');
+    return;
+  }
+  if (rdUy < -1 || rdUy > 1) {
+    setStatus(ucrdStatusElement, '混杂与结局的危险度差必须落在 -1 到 1 之间', 'error');
+    return;
+  }
+  if (![pUZ0, pUZ1].every((probability) => probability >= 0 && probability <= 1)) {
+    setStatus(ucrdStatusElement, '两个概率必须落在 0 到 1 之间', 'error');
+    return;
+  }
+
+  ucrdSubmitButton.disabled = true;
+  setStatus(ucrdStatusElement, '计算中…', 'info');
+
+  try {
+    const rdAdjusted = await unmeasuredConfoundingRd(rdObs, rdUy, pUZ0, pUZ1);
+    ucrdAdjustedElement.textContent = format(rdAdjusted);
+    ucrdResultElement.hidden = false;
+    setStatus(ucrdStatusElement, '计算完成', 'ok');
+  } catch (error) {
+    ucrdResultElement.hidden = true;
+    setStatus(ucrdStatusElement, `计算失败：${error.message}`, 'error');
+  } finally {
+    ucrdSubmitButton.disabled = false;
   }
 });
 

@@ -31,12 +31,16 @@ export function initWebR() {
   return runtimePromise;
 }
 
-export async function evalueFromHr(hr, ciLower, ciUpper) {
+export async function evalueFromEffect(effectType, est, ciLow, ciUp, rare) {
   const webR = await initWebR();
-  const args = [hr, ciLower, ciUpper].map(toRNumber).join(', ');
+  if (!['HR', 'RR', 'OR'].includes(effectType)) {
+    throw new Error('效应指标必须是 HR、RR 或 OR');
+  }
+  const args = [est, ciLow, ciUp].map(toRNumber).join(', ');
+  const rareArg = rare ? 'TRUE' : 'FALSE';
   // 从 R 的 list 里按名取出两个字段，直接拿到数值向量，避免 toJs 的嵌套结构
   const values = await webR.evalRRaw(
-    `with(evalue_from_hr(${args}), c(evalue_point, evalue_ci))`,
+    `with(evalue_from_effect('${effectType}', ${args}, ${rareArg}), c(evalue_point, evalue_ci))`,
     'number[]',
   );
 
@@ -114,6 +118,17 @@ export async function unmeasuredConfoundingRr(rrObs, pUZ0, pUZ1, rrUy) {
     throw new Error('R 返回的结果不是有效数值');
   }
   return rrAdjusted;
+}
+
+export async function unmeasuredConfoundingRd(rdObs, rdUy, pUZ0, pUZ1) {
+  const webR = await initWebR();
+  const args = [rdObs, rdUy, pUZ0, pUZ1].map(toRNumber).join(', ');
+  const rdAdjusted = await webR.evalRNumber(`unmeasured_confounding_rd(${args})`);
+
+  if (!Number.isFinite(rdAdjusted)) {
+    throw new Error('R 返回的结果不是有效数值');
+  }
+  return rdAdjusted;
 }
 
 export async function ruleOutOrEc(arr, rrCd, pC, pE) {
