@@ -374,7 +374,7 @@
     <section class="card">
       <header class="card__header">
         <h2>RR 校正的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按区间均匀抽样，给出校正后 RR 的中位数与 95% 区间</p>
+        <p class="card__subtitle">对 P(U|Z) 与 RR_UY|Z 按所选分布抽样，给出校正后 RR 的中位数与 95% 区间</p>
       </header>
 
       <form class="form" id="probsens-form" novalidate>
@@ -417,6 +417,17 @@
         </div>
 
         <div class="field">
+          <label for="probsens-dist">分布类型</label>
+          <select id="probsens-dist" name="dist">
+            <option value="uniform" selected>uniform · 区间内均匀</option>
+            <option value="normal">normal · 正态（截断到合法域）</option>
+            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+            <option value="beta">beta · shape1 / shape2</option>
+            <option value="triangular">triangular · 对称三角（下限/上限）</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="probsens-reps">模拟次数（1–10000）</label>
           <input type="number" id="probsens-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
         </div>
@@ -449,7 +460,7 @@
     <section class="card">
       <header class="card__header">
         <h2>选择偏倚 OR 的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">对四个选择概率按区间均匀抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        <p class="card__subtitle">按所选分布对四个选择概率抽样，给出校正后 OR 的中位数与 95% 区间</p>
       </header>
 
       <form class="form" id="psel-form" novalidate>
@@ -503,6 +514,17 @@
         </div>
 
         <div class="field">
+          <label for="psel-dist">分布类型</label>
+          <select id="psel-dist" name="dist">
+            <option value="uniform" selected>uniform · 区间内均匀</option>
+            <option value="normal">normal · 正态（截断到合法域）</option>
+            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+            <option value="beta">beta · shape1 / shape2</option>
+            <option value="triangular">triangular · 对称三角（下限/上限）</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="psel-reps">模拟次数（1–10000）</label>
           <input type="number" id="psel-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
         </div>
@@ -535,7 +557,7 @@
     <section class="card">
       <header class="card__header">
         <h2>暴露误分类的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">对暴露分类的灵敏度与特异度按区间均匀抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        <p class="card__subtitle">按所选分布对暴露分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
       </header>
 
       <form class="form" id="pexp-form" novalidate>
@@ -606,6 +628,17 @@
         </div>
 
         <div class="field">
+          <label for="pexp-dist">分布类型</label>
+          <select id="pexp-dist" name="dist">
+            <option value="uniform" selected>uniform · 区间内均匀</option>
+            <option value="normal">normal · 正态（截断到合法域）</option>
+            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+            <option value="beta">beta · shape1 / shape2</option>
+            <option value="triangular">triangular · 对称三角（下限/上限）</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="pexp-reps">模拟次数（1–10000）</label>
           <input type="number" id="pexp-reps" name="reps" step="1" min="1" max="10000" value="1000" required>
         </div>
@@ -638,7 +671,7 @@
     <section class="card">
       <header class="card__header">
         <h2>结局误分类的概率偏倚分析（Monte Carlo）</h2>
-        <p class="card__subtitle">对结局分类的灵敏度与特异度按区间均匀抽样，给出校正后 OR 的中位数与 95% 区间</p>
+        <p class="card__subtitle">按所选分布对结局分类的灵敏度与特异度抽样，给出校正后 OR 的中位数与 95% 区间</p>
       </header>
 
       <form class="form" id="pout-form" novalidate>
@@ -706,6 +739,17 @@
             <label for="pout-spz0max">Sp_Z0 上限</label>
             <input type="number" id="pout-spz0max" name="sp_z0_max" step="any" min="0" max="1" placeholder="例如 0.98" required>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="pout-dist">分布类型</label>
+          <select id="pout-dist" name="dist">
+            <option value="uniform" selected>uniform · 区间内均匀</option>
+            <option value="normal">normal · 正态（截断到合法域）</option>
+            <option value="lognormal">lognormal · 对数正态（截断到合法域）</option>
+            <option value="beta">beta · shape1 / shape2</option>
+            <option value="triangular">triangular · 对称三角（下限/上限）</option>
+          </select>
         </div>
 
         <div class="field">

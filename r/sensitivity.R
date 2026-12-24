@@ -218,11 +218,84 @@ rule_out_or_ec <- function(arr, rr_cd, p_c, p_e) {
        message = "可行：该 RR_CD 与 OR_EC 组合恰好把观察到的 ARR 解释到 1")
 }
 
+# 概率偏倚分析可用的抽样分布（TARGET 框架 1.4.3 / 2.3.3 / 4.5.3 / 9.1.2.3）
+# dist 支持 uniform / normal / lognormal / beta / triangular
+# 参数 a / b 的含义随分布变化：
+#   uniform    下限 / 上限
+#   normal     均值 / 标准差
+#   lognormal  对数均值 / 对数标准差
+#   beta       shape1 / shape2
+#   triangular 下限 / 上限（众数取中点，即对称三角分布）
+# lower / upper 为参数的自然取值范围，越界抽样值通过拒绝采样剔除
+sample_probsens_draws <- function(n, dist, a, b, lower, upper) {
+  dist <- normalize_probsens_dist(dist)
+  if (!is.finite(a) || !is.finite(b)) {
+    stop("distribution parameters must be finite numbers")
+  }
+
+  if (dist %in% c("uniform", "triangular")) {
+    if (a < lower || b > upper) {
+      stop("uniform / triangular bounds fall outside the valid range")
+    }
+    if (a > b) {
+      stop("lower bound must not exceed upper bound")
+    }
+  }
+  if (dist %in% c("normal", "lognormal") && b <= 0) {
+    stop("standard deviation must be positive")
+  }
+  if (dist == "beta" && (a <= 0 || b <= 0)) {
+    stop("beta shape parameters must be positive")
+  }
+
+  out <- numeric(n)
+  filled <- 0
+  attempts <- 0
+
+  # 拒绝采样：剔除落在 [lower, upper] 之外的抽样值，固定种子下结果仍可复现
+  while (filled < n) {
+    attempts <- attempts + 1
+    if (attempts > 1000) {
+      stop("truncation range is too narrow; sampling failed")
+    }
+    batch_size <- max(n - filled, 32)
+    batch <- switch(
+      dist,
+      uniform = runif(batch_size, a, b),
+      normal = rnorm(batch_size, a, b),
+      lognormal = exp(rnorm(batch_size, a, b)),
+      beta = rbeta(batch_size, a, b),
+      triangular = a + (b - a) * (runif(batch_size) + runif(batch_size)) / 2
+    )
+    batch <- batch[is.finite(batch) & batch >= lower & batch <= upper]
+    if (length(batch) > 0) {
+      take <- seq_len(min(length(batch), n - filled))
+      out[filled + take] <- batch[take]
+      filled <- filled + length(take)
+    }
+  }
+
+  out
+}
+
+normalize_probsens_dist <- function(dist) {
+  allowed <- c("uniform", "normal", "lognormal", "beta", "triangular")
+  if (!is.character(dist) || length(dist) != 1 || is.na(dist)) {
+    stop("dist must be a single string")
+  }
+  dist <- tolower(dist)
+  if (!dist %in% allowed) {
+    stop("dist must be one of uniform, normal, lognormal, beta, triangular")
+  }
+  dist
+}
+
 # 未测量混杂 RR 校正的概率偏倚分析（Monte Carlo）
 # 三个参数在给定区间内均匀抽样，逐次调用 unmeasured_confounding_rr() 计算
 # 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
 probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
-                             rruy_min, rruy_max, reps = 1000) {
+                             rruy_min, rruy_max, reps = 1000,
+                             dist = "uniform") {
   values <- c(rr_obs, p0_min, p0_max, p1_min, p1_max, rruy_min, rruy_max, reps)
   if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
     stop("all inputs must be finite numbers")
@@ -230,14 +303,18 @@ probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
   if (rr_obs <= 0) {
     stop("rr_obs must be positive")
   }
-  if (p0_min < 0 || p0_max > 1 || p0_min > p0_max) {
-    stop("P(U|Z=0) range must satisfy 0 <= min <= max <= 1")
-  }
-  if (p1_min < 0 || p1_max > 1 || p1_min > p1_max) {
-    stop("P(U|Z=1) range must satisfy 0 <= min <= max <= 1")
-  }
-  if (rruy_min <= 0 || rruy_min > rruy_max) {
-    stop("RR_UY range must satisfy 0 < min <= max")
+  dist <- normalize_probsens_dist(dist)
+  # uniform 时两个参数是区间端点，需保持在合法域内；其他分布的参数由抽样函数校验
+  if (dist == "uniform") {
+    if (p0_min < 0 || p0_max > 1 || p0_min > p0_max) {
+      stop("P(U|Z=0) range must satisfy 0 <= min <= max <= 1")
+    }
+    if (p1_min < 0 || p1_max > 1 || p1_min > p1_max) {
+      stop("P(U|Z=1) range must satisfy 0 <= min <= max <= 1")
+    }
+    if (rruy_min <= 0 || rruy_min > rruy_max) {
+      stop("RR_UY range must satisfy 0 < min <= max")
+    }
   }
   if (reps < 1 || reps > 10000) {
     stop("reps must be between 1 and 10000")
@@ -246,9 +323,9 @@ probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
 
   # 固定种子，保证同一组输入的结果可复现
   set.seed(20240101)
-  p0 <- runif(reps, p0_min, p0_max)
-  p1 <- runif(reps, p1_min, p1_max)
-  rruy <- runif(reps, rruy_min, rruy_max)
+  p0 <- sample_probsens_draws(reps, dist, p0_min, p0_max, 0, 1)
+  p1 <- sample_probsens_draws(reps, dist, p1_min, p1_max, 0, 1)
+  rruy <- sample_probsens_draws(reps, dist, rruy_min, rruy_max, 0, Inf)
 
   # 单次抽样失败只产生一个 NA，不中断整批
   draws <- vapply(seq_len(reps), function(i) {
@@ -273,7 +350,7 @@ probsens_conf_rr <- function(rr_obs, p0_min, p0_max, p1_min, p1_max,
 probsens_misclass_exposure <- function(a, b, c, d,
                                        se1_min, se1_max, se0_min, se0_max,
                                        sp1_min, sp1_max, sp0_min, sp0_max,
-                                       reps = 1000) {
+                                       reps = 1000, dist = "uniform") {
   values <- c(a, b, c, d, se1_min, se1_max, se0_min, se0_max,
               sp1_min, sp1_max, sp0_min, sp0_max, reps)
   if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
@@ -282,17 +359,20 @@ probsens_misclass_exposure <- function(a, b, c, d,
   if (any(c(a, b, c, d) < 0)) {
     stop("cell counts must not be negative")
   }
-  if (se1_min <= 0 || se1_min > se1_max || se1_max >= 1) {
-    stop("Se_Y1 range must satisfy 0 < min <= max < 1")
-  }
-  if (se0_min <= 0 || se0_min > se0_max || se0_max >= 1) {
-    stop("Se_Y0 range must satisfy 0 < min <= max < 1")
-  }
-  if (sp1_min <= 0 || sp1_min > sp1_max || sp1_max >= 1) {
-    stop("Sp_Y1 range must satisfy 0 < min <= max < 1")
-  }
-  if (sp0_min <= 0 || sp0_min > sp0_max || sp0_max >= 1) {
-    stop("Sp_Y0 range must satisfy 0 < min <= max < 1")
+  dist <- normalize_probsens_dist(dist)
+  if (dist == "uniform") {
+    if (se1_min <= 0 || se1_min > se1_max || se1_max >= 1) {
+      stop("Se_Y1 range must satisfy 0 < min <= max < 1")
+    }
+    if (se0_min <= 0 || se0_min > se0_max || se0_max >= 1) {
+      stop("Se_Y0 range must satisfy 0 < min <= max < 1")
+    }
+    if (sp1_min <= 0 || sp1_min > sp1_max || sp1_max >= 1) {
+      stop("Sp_Y1 range must satisfy 0 < min <= max < 1")
+    }
+    if (sp0_min <= 0 || sp0_min > sp0_max || sp0_max >= 1) {
+      stop("Sp_Y0 range must satisfy 0 < min <= max < 1")
+    }
   }
   if (reps < 1 || reps > 10000) {
     stop("reps must be between 1 and 10000")
@@ -301,10 +381,10 @@ probsens_misclass_exposure <- function(a, b, c, d,
 
   # 固定种子，保证同一组输入的结果可复现
   set.seed(20240101)
-  se1 <- runif(reps, se1_min, se1_max)
-  se0 <- runif(reps, se0_min, se0_max)
-  sp1 <- runif(reps, sp1_min, sp1_max)
-  sp0 <- runif(reps, sp0_min, sp0_max)
+  se1 <- sample_probsens_draws(reps, dist, se1_min, se1_max, 0, 1)
+  se0 <- sample_probsens_draws(reps, dist, se0_min, se0_max, 0, 1)
+  sp1 <- sample_probsens_draws(reps, dist, sp1_min, sp1_max, 0, 1)
+  sp0 <- sample_probsens_draws(reps, dist, sp0_min, sp0_max, 0, 1)
 
   # 单次抽样失败（如 Se + Sp <= 1）只产生一个 NA，不中断整批
   draws <- vapply(seq_len(reps), function(i) {
@@ -328,7 +408,8 @@ probsens_misclass_exposure <- function(a, b, c, d,
 # 四个选择概率在给定区间内均匀抽样，逐次调用 selection_bias_or() 计算校正 OR
 # 返回 c(中位数, 2.5% 分位, 97.5% 分位, 有效模拟次数)
 probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
-                                  s01_min, s01_max, s00_min, s00_max, reps = 1000) {
+                                  s01_min, s01_max, s00_min, s00_max, reps = 1000,
+                                  dist = "uniform") {
   values <- c(orr, s11_min, s11_max, s10_min, s10_max,
               s01_min, s01_max, s00_min, s00_max, reps)
   if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
@@ -337,18 +418,21 @@ probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
   if (orr <= 0) {
     stop("orr must be positive")
   }
+  dist <- normalize_probsens_dist(dist)
   # selection_bias_or() 要求 S11 与 S00 严格大于 0，S10/S01 允许为 0
-  if (s11_min <= 0 || s11_min > s11_max || s11_max > 1) {
-    stop("S11 range must satisfy 0 < min <= max <= 1")
-  }
-  if (s00_min <= 0 || s00_min > s00_max || s00_max > 1) {
-    stop("S00 range must satisfy 0 < min <= max <= 1")
-  }
-  if (s10_min < 0 || s10_min > s10_max || s10_max > 1) {
-    stop("S10 range must satisfy 0 <= min <= max <= 1")
-  }
-  if (s01_min < 0 || s01_min > s01_max || s01_max > 1) {
-    stop("S01 range must satisfy 0 <= min <= max <= 1")
+  if (dist == "uniform") {
+    if (s11_min <= 0 || s11_min > s11_max || s11_max > 1) {
+      stop("S11 range must satisfy 0 < min <= max <= 1")
+    }
+    if (s00_min <= 0 || s00_min > s00_max || s00_max > 1) {
+      stop("S00 range must satisfy 0 < min <= max <= 1")
+    }
+    if (s10_min < 0 || s10_min > s10_max || s10_max > 1) {
+      stop("S10 range must satisfy 0 <= min <= max <= 1")
+    }
+    if (s01_min < 0 || s01_min > s01_max || s01_max > 1) {
+      stop("S01 range must satisfy 0 <= min <= max <= 1")
+    }
   }
   if (reps < 1 || reps > 10000) {
     stop("reps must be between 1 and 10000")
@@ -357,10 +441,10 @@ probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
 
   # 固定种子，保证同一组输入的结果可复现
   set.seed(20240101)
-  s11 <- runif(reps, s11_min, s11_max)
-  s10 <- runif(reps, s10_min, s10_max)
-  s01 <- runif(reps, s01_min, s01_max)
-  s00 <- runif(reps, s00_min, s00_max)
+  s11 <- sample_probsens_draws(reps, dist, s11_min, s11_max, 0, 1)
+  s10 <- sample_probsens_draws(reps, dist, s10_min, s10_max, 0, 1)
+  s01 <- sample_probsens_draws(reps, dist, s01_min, s01_max, 0, 1)
+  s00 <- sample_probsens_draws(reps, dist, s00_min, s00_max, 0, 1)
 
   # 单次抽样失败只产生一个 NA，不中断整批
   draws <- vapply(seq_len(reps), function(i) {
@@ -386,7 +470,7 @@ probsens_selection_or <- function(orr, s11_min, s11_max, s10_min, s10_max,
 probsens_misclass_outcome <- function(a, b, c, d,
                                       se_z1_min, se_z1_max, se_z0_min, se_z0_max,
                                       sp_z1_min, sp_z1_max, sp_z0_min, sp_z0_max,
-                                      reps = 1000) {
+                                      reps = 1000, dist = "uniform") {
   values <- c(a, b, c, d, se_z1_min, se_z1_max, se_z0_min, se_z0_max,
               sp_z1_min, sp_z1_max, sp_z0_min, sp_z0_max, reps)
   if (!is.numeric(values) || anyNA(values) || any(!is.finite(values))) {
@@ -395,17 +479,20 @@ probsens_misclass_outcome <- function(a, b, c, d,
   if (any(c(a, b, c, d) < 0)) {
     stop("cell counts must not be negative")
   }
-  if (se_z1_min <= 0 || se_z1_min > se_z1_max || se_z1_max >= 1) {
-    stop("Se_Z1 range must satisfy 0 < min <= max < 1")
-  }
-  if (se_z0_min <= 0 || se_z0_min > se_z0_max || se_z0_max >= 1) {
-    stop("Se_Z0 range must satisfy 0 < min <= max < 1")
-  }
-  if (sp_z1_min <= 0 || sp_z1_min > sp_z1_max || sp_z1_max >= 1) {
-    stop("Sp_Z1 range must satisfy 0 < min <= max < 1")
-  }
-  if (sp_z0_min <= 0 || sp_z0_min > sp_z0_max || sp_z0_max >= 1) {
-    stop("Sp_Z0 range must satisfy 0 < min <= max < 1")
+  dist <- normalize_probsens_dist(dist)
+  if (dist == "uniform") {
+    if (se_z1_min <= 0 || se_z1_min > se_z1_max || se_z1_max >= 1) {
+      stop("Se_Z1 range must satisfy 0 < min <= max < 1")
+    }
+    if (se_z0_min <= 0 || se_z0_min > se_z0_max || se_z0_max >= 1) {
+      stop("Se_Z0 range must satisfy 0 < min <= max < 1")
+    }
+    if (sp_z1_min <= 0 || sp_z1_min > sp_z1_max || sp_z1_max >= 1) {
+      stop("Sp_Z1 range must satisfy 0 < min <= max < 1")
+    }
+    if (sp_z0_min <= 0 || sp_z0_min > sp_z0_max || sp_z0_max >= 1) {
+      stop("Sp_Z0 range must satisfy 0 < min <= max < 1")
+    }
   }
   if (reps < 1 || reps > 10000) {
     stop("reps must be between 1 and 10000")
@@ -414,10 +501,10 @@ probsens_misclass_outcome <- function(a, b, c, d,
 
   # 固定种子，保证同一组输入的结果可复现
   set.seed(20240101)
-  se_z1 <- runif(reps, se_z1_min, se_z1_max)
-  se_z0 <- runif(reps, se_z0_min, se_z0_max)
-  sp_z1 <- runif(reps, sp_z1_min, sp_z1_max)
-  sp_z0 <- runif(reps, sp_z0_min, sp_z0_max)
+  se_z1 <- sample_probsens_draws(reps, dist, se_z1_min, se_z1_max, 0, 1)
+  se_z0 <- sample_probsens_draws(reps, dist, se_z0_min, se_z0_max, 0, 1)
+  sp_z1 <- sample_probsens_draws(reps, dist, sp_z1_min, sp_z1_max, 0, 1)
+  sp_z0 <- sample_probsens_draws(reps, dist, sp_z0_min, sp_z0_max, 0, 1)
 
   # 单次抽样失败（如 Se + Sp <= 1）只产生一个 NA，不中断整批
   draws <- vapply(seq_len(reps), function(i) {

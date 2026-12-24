@@ -522,16 +522,14 @@ probsensForm.addEventListener('submit', async (event) => {
     setStatus(probsensStatusElement, 'RR_obs 必须是正数', 'error');
     return;
   }
-  if (!(p0Min >= 0 && p0Max <= 1 && p0Min <= p0Max)) {
-    setStatus(probsensStatusElement, 'P(U=1|Z=0) 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
-    return;
-  }
-  if (!(p1Min >= 0 && p1Max <= 1 && p1Min <= p1Max)) {
-    setStatus(probsensStatusElement, 'P(U=1|Z=1) 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
-    return;
-  }
-  if (!(rruyMin > 0 && rruyMin <= rruyMax)) {
-    setStatus(probsensStatusElement, 'RR_UY|Z 的区间必须满足 0 < 下限 ≤ 上限', 'error');
+  const dist = String(data.get('dist') ?? 'uniform');
+  const rangeError = validateDistParams(dist, [
+    { label: 'P(U=1|Z=0)', a: p0Min, b: p0Max, kind: 'unit' },
+    { label: 'P(U=1|Z=1)', a: p1Min, b: p1Max, kind: 'unit' },
+    { label: 'RR_UY|Z', a: rruyMin, b: rruyMax, kind: 'positive' },
+  ]);
+  if (rangeError) {
+    setStatus(probsensStatusElement, rangeError, 'error');
     return;
   }
   if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
@@ -543,7 +541,9 @@ probsensForm.addEventListener('submit', async (event) => {
   setStatus(probsensStatusElement, '计算中…', 'info');
 
   try {
-    const result = await probsensConfRr(rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps);
+    const result = await probsensConfRr(
+      rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps, dist,
+    );
     probsensMedianElement.textContent = result.median === null ? '—' : format(result.median);
     probsensLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
     probsensUpperElement.textContent = result.upper === null ? '—' : format(result.upper);
@@ -599,20 +599,15 @@ pselForm.addEventListener('submit', async (event) => {
     setStatus(pselStatusElement, 'OR 必须是正数', 'error');
     return;
   }
-  if (!(s11Min > 0 && s11Max <= 1 && s11Min <= s11Max)) {
-    setStatus(pselStatusElement, 'S11 的区间必须满足 0 < 下限 ≤ 上限 ≤ 1', 'error');
-    return;
-  }
-  if (!(s00Min > 0 && s00Max <= 1 && s00Min <= s00Max)) {
-    setStatus(pselStatusElement, 'S00 的区间必须满足 0 < 下限 ≤ 上限 ≤ 1', 'error');
-    return;
-  }
-  if (!(s10Min >= 0 && s10Max <= 1 && s10Min <= s10Max)) {
-    setStatus(pselStatusElement, 'S10 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
-    return;
-  }
-  if (!(s01Min >= 0 && s01Max <= 1 && s01Min <= s01Max)) {
-    setStatus(pselStatusElement, 'S01 的区间必须满足 0 ≤ 下限 ≤ 上限 ≤ 1', 'error');
+  const dist = String(data.get('dist') ?? 'uniform');
+  const rangeError = validateDistParams(dist, [
+    { label: 'S11', a: s11Min, b: s11Max, kind: 'open-unit' },
+    { label: 'S10', a: s10Min, b: s10Max, kind: 'unit' },
+    { label: 'S01', a: s01Min, b: s01Max, kind: 'unit' },
+    { label: 'S00', a: s00Min, b: s00Max, kind: 'open-unit' },
+  ]);
+  if (rangeError) {
+    setStatus(pselStatusElement, rangeError, 'error');
     return;
   }
   if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
@@ -625,7 +620,7 @@ pselForm.addEventListener('submit', async (event) => {
 
   try {
     const result = await probsensSelectionOr(
-      orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps,
+      orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps, dist,
     );
     pselMedianElement.textContent = result.median === null ? '—' : format(result.median);
     pselLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
@@ -682,19 +677,15 @@ pexpForm.addEventListener('submit', async (event) => {
     setStatus(pexpStatusElement, '四个计数不能为负', 'error');
     return;
   }
-  const ranges = [
-    ['Se_Y1', se1Min, se1Max],
-    ['Sp_Y1', sp1Min, sp1Max],
-    ['Se_Y0', se0Min, se0Max],
-    ['Sp_Y0', sp0Min, sp0Max],
-  ];
-  const badRange = ranges.find(([, min, max]) => !(min > 0 && max < 1 && min <= max));
-  if (badRange) {
-    setStatus(
-      pexpStatusElement,
-      `${badRange[0]} 的区间必须满足 0 < 下限 ≤ 上限 < 1`,
-      'error',
-    );
+  const dist = String(data.get('dist') ?? 'uniform');
+  const rangeError = validateDistParams(dist, [
+    { label: 'Se_Y1', a: se1Min, b: se1Max, kind: 'strict-unit' },
+    { label: 'Sp_Y1', a: sp1Min, b: sp1Max, kind: 'strict-unit' },
+    { label: 'Se_Y0', a: se0Min, b: se0Max, kind: 'strict-unit' },
+    { label: 'Sp_Y0', a: sp0Min, b: sp0Max, kind: 'strict-unit' },
+  ]);
+  if (rangeError) {
+    setStatus(pexpStatusElement, rangeError, 'error');
     return;
   }
   if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
@@ -710,7 +701,7 @@ pexpForm.addEventListener('submit', async (event) => {
       a, b, c, d,
       se1Min, se1Max, se0Min, se0Max,
       sp1Min, sp1Max, sp0Min, sp0Max,
-      reps,
+      reps, dist,
     );
     pexpMedianElement.textContent = result.median === null ? '—' : format(result.median);
     pexpLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
@@ -767,19 +758,15 @@ poutForm.addEventListener('submit', async (event) => {
     setStatus(poutStatusElement, '四个计数不能为负', 'error');
     return;
   }
-  const ranges = [
-    ['Se_Z1', seZ1Min, seZ1Max],
-    ['Sp_Z1', spZ1Min, spZ1Max],
-    ['Se_Z0', seZ0Min, seZ0Max],
-    ['Sp_Z0', spZ0Min, spZ0Max],
-  ];
-  const badRange = ranges.find(([, min, max]) => !(min > 0 && max < 1 && min <= max));
-  if (badRange) {
-    setStatus(
-      poutStatusElement,
-      `${badRange[0]} 的区间必须满足 0 < 下限 ≤ 上限 < 1`,
-      'error',
-    );
+  const dist = String(data.get('dist') ?? 'uniform');
+  const rangeError = validateDistParams(dist, [
+    { label: 'Se_Z1', a: seZ1Min, b: seZ1Max, kind: 'strict-unit' },
+    { label: 'Sp_Z1', a: spZ1Min, b: spZ1Max, kind: 'strict-unit' },
+    { label: 'Se_Z0', a: seZ0Min, b: seZ0Max, kind: 'strict-unit' },
+    { label: 'Sp_Z0', a: spZ0Min, b: spZ0Max, kind: 'strict-unit' },
+  ]);
+  if (rangeError) {
+    setStatus(poutStatusElement, rangeError, 'error');
     return;
   }
   if (!Number.isInteger(reps) || reps < 1 || reps > 10000) {
@@ -795,7 +782,7 @@ poutForm.addEventListener('submit', async (event) => {
       a, b, c, d,
       seZ1Min, seZ1Max, seZ0Min, seZ0Max,
       spZ1Min, spZ1Max, spZ0Min, spZ0Max,
-      reps,
+      reps, dist,
     );
     poutMedianElement.textContent = result.median === null ? '—' : format(result.median);
     poutLowerElement.textContent = result.lower === null ? '—' : format(result.lower);
@@ -814,6 +801,78 @@ poutForm.addEventListener('submit', async (event) => {
     poutSubmitButton.disabled = false;
   }
 });
+
+// 参数含义随分布变化：uniform/triangular 为区间端点，normal/lognormal 为均值与标准差，beta 为两个形状参数
+const DIST_LABEL_SUFFIX = {
+  uniform: ['下限', '上限'],
+  triangular: ['下限', '上限'],
+  normal: ['均值', '标准差'],
+  lognormal: ['对数均值', '对数标准差'],
+  beta: ['shape1', 'shape2'],
+};
+
+function syncDistLabels(form) {
+  const select = form.querySelector('select[name="dist"]');
+  if (!select) {
+    return;
+  }
+  const [first, second] = DIST_LABEL_SUFFIX[select.value] ?? DIST_LABEL_SUFFIX.uniform;
+  form.querySelectorAll('.field label').forEach((label) => {
+    const input = label.htmlFor ? document.getElementById(label.htmlFor) : null;
+    if (!input || !/_(min|max)$/.test(input.name)) {
+      return;
+    }
+    if (!label.dataset.base) {
+      label.dataset.base = label.textContent.replace(/\s*(下限|上限)$/, '').trim();
+    }
+    const suffix = input.name.endsWith('_max') ? second : first;
+    label.textContent = `${label.dataset.base} ${suffix}`;
+  });
+}
+
+[probsensForm, pselForm, pexpForm, poutForm].forEach((form) => {
+  const select = form.querySelector('select[name="dist"]');
+  if (!select) {
+    return;
+  }
+  select.addEventListener('change', () => syncDistLabels(form));
+  syncDistLabels(form);
+});
+
+// uniform / triangular 时两个输入是区间端点，按参数自身的合法域校验
+function uniformRangeError({ label, a, b, kind }) {
+  if (kind === 'positive') {
+    return a > 0 && a <= b ? null : `${label} 的区间必须满足 0 < 下限 ≤ 上限`;
+  }
+  const lowerOk = kind === 'unit' ? a >= 0 : a > 0;
+  const upperOk = kind === 'strict-unit' ? b < 1 : b <= 1;
+  if (lowerOk && upperOk && a <= b) {
+    return null;
+  }
+  const lowerSign = kind === 'unit' ? '0 ≤' : '0 <';
+  const upperSign = kind === 'strict-unit' ? '< 1' : '≤ 1';
+  return `${label} 的区间必须满足 ${lowerSign} 下限 ≤ 上限 ${upperSign}`;
+}
+
+function validateDistParams(dist, params) {
+  for (const param of params) {
+    if (dist === 'beta') {
+      if (!(param.a > 0 && param.b > 0)) {
+        return `${param.label} 的 beta 参数必须都大于 0`;
+      }
+    } else if (dist === 'normal' || dist === 'lognormal') {
+      if (!(param.b > 0)) {
+        return `${param.label} 的标准差必须大于 0`;
+      }
+    } else {
+      const error = uniformRangeError(param);
+      if (error) {
+        return error;
+      }
+    }
+  }
+  return null;
+}
 
 function fillCountTable(cells, counts) {
   cells.a.textContent = format(counts.a);

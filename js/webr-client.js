@@ -55,6 +55,17 @@ function toRNumber(value) {
   return String(number);
 }
 
+// 分布名只允许白名单，避免把用户输入直接拼进 R 表达式
+const DISTRIBUTION_NAMES = ['uniform', 'normal', 'lognormal', 'beta', 'triangular'];
+
+function toRString(dist) {
+  const name = String(dist ?? 'uniform').toLowerCase();
+  if (!DISTRIBUTION_NAMES.includes(name)) {
+    throw new Error('未知的分布类型');
+  }
+  return `'${name}'`;
+}
+
 export async function selectionBiasOr(orr, s11, s10, s01, s00) {
   const webR = await initWebR();
   const args = [orr, s11, s10, s01, s00].map(toRNumber).join(', ');
@@ -143,10 +154,21 @@ export async function ruleOutOrEc(arr, rrCd, pC, pE) {
   };
 }
 
-export async function probsensConfRr(rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps) {
+export async function probsensConfRr(
+  rrObs,
+  p0Min,
+  p0Max,
+  p1Min,
+  p1Max,
+  rruyMin,
+  rruyMax,
+  reps,
+  dist,
+) {
   const webR = await initWebR();
   const args = [rrObs, p0Min, p0Max, p1Min, p1Max, rruyMin, rruyMax, reps]
     .map(toRNumber)
+    .concat(toRString(dist))
     .join(', ');
   // 顺序固定为 中位数 / 2.5% 分位 / 97.5% 分位 / 有效模拟次数
   const values = await webR.evalRRaw(`probsens_conf_rr(${args})`, 'number[]');
@@ -178,10 +200,11 @@ export async function probsensSelectionOr(
   s00Min,
   s00Max,
   reps,
+  dist,
 ) {
   return evalProbsens('probsens_selection_or', [
     orr, s11Min, s11Max, s10Min, s10Max, s01Min, s01Max, s00Min, s00Max, reps,
-  ]);
+  ], dist);
 }
 
 export async function probsensMisclassExposure(
@@ -198,13 +221,14 @@ export async function probsensMisclassExposure(
   sp0Min,
   sp0Max,
   reps,
+  dist,
 ) {
   return evalProbsens('probsens_misclass_exposure', [
     a, b, c, d,
     se1Min, se1Max, se0Min, se0Max,
     sp1Min, sp1Max, sp0Min, sp0Max,
     reps,
-  ]);
+  ], dist);
 }
 
 export async function probsensMisclassOutcome(
@@ -221,20 +245,24 @@ export async function probsensMisclassOutcome(
   spZ0Min,
   spZ0Max,
   reps,
+  dist,
 ) {
   return evalProbsens('probsens_misclass_outcome', [
     a, b, c, d,
     seZ1Min, seZ1Max, seZ0Min, seZ0Max,
     spZ1Min, spZ1Max, spZ0Min, spZ0Max,
     reps,
-  ]);
+  ], dist);
 }
 
 // 概率偏倚分析共用：R 返回长度 4 的数值向量，
 // 顺序固定为 中位数 / 2.5% 分位 / 97.5% 分位 / 有效模拟次数
-async function evalProbsens(functionName, values) {
+async function evalProbsens(functionName, values, dist) {
   const webR = await initWebR();
-  const args = values.map(toRNumber).join(', ');
+  const args = values
+    .map(toRNumber)
+    .concat(toRString(dist))
+    .join(', ');
   const stats = await webR.evalRRaw(`${functionName}(${args})`, 'number[]');
 
   if (stats.length !== 4) {
